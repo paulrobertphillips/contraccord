@@ -1,0 +1,6 @@
+# Plans and their scratch files live untracked here, never in history.
+tasks/
+# Written by Python and pytest when the suite runs.
+__pycache__/
+.pytest_cache/
+.venv/

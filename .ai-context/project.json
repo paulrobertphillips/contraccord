@@ -1,0 +1,7 @@
+{
+  "code_dirs": ["tests"],
+  "interpreter": ".venv/Scripts/python.exe",
+  "approver": "Example Owner",
+  "invariants_heading": "## Invariants",
+  "strategist_documents": ["docs/", "README.md"]
+}

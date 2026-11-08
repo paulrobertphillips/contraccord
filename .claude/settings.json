@@ -1,0 +1,40 @@
+{
+  "agent": "architecture-strategist",
+  "env": {
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
+    "DISABLE_NON_ESSENTIAL_MODEL_CALLS": "1"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact|resume",
+        "hooks": [
+          { "type": "command", "command": "cat .ai-context/SESSION.md", "timeout": 5 },
+          { "type": "command", "command": ".venv/Scripts/python.exe .ai-context/tools/session-start/session_start.py", "timeout": 10 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": ".venv/Scripts/python.exe .ai-context/tools/strategist-edit-guard/strategist_edit_guard.py", "timeout": 5 }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "SendMessage",
+      "Bash(git add -A)",
+      "Bash(git add -A *)",
+      "Bash(git stash)",
+      "Bash(git stash *)",
+      "Bash(git push)",
+      "Bash(git push *)"
+    ]
+  }
+}
