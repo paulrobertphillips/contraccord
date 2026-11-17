@@ -143,6 +143,9 @@ after the session is cleared or compacted.
 
 The full loop, step by step, is in [`.ai-context/loop.md`](.ai-context/loop.md).
 
+A longer account of the system, written as a page to open in a browser, is
+[`docs/contraccord.html`](docs/contraccord.html).
+
 ---
 
 ## 4. Key features
@@ -204,7 +207,7 @@ contraccord/
     agents/                    six agent definitions
     commands/                  seven commands
     settings.json              hooks, permissions and environment
-  docs/                        a page explaining the system (placeholder)
+  docs/                        a page explaining the system
   tests/                       the tests that guard the rules
   CLAUDE.md                    your project's values (seed)
   LICENSE

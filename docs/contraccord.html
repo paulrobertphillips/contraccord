@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How contraccord works</title>
+<style>
+:root{
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+  --bg:#f4f6f8;
+  --surface:#ffffff;
+  --surface-2:#e9edf1;
+  --ink:#111821;
+  --ink-2:#495564;
+  --ink-3:#78848f;
+  --rule:#d9e0e7;
+  --rule-strong:#b9c4cd;
+  --accent:#0b6e7d;
+  --accent-ink:#07525e;
+  --accent-soft:#ddeef1;
+  --pass:#1c7a50;
+  --warn:#8a5f0f;
+  --warn-soft:#f7ecd6;
+  --lock:#5c47a0;
+  --lock-soft:#e9e5f6;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1219;
+    --surface:#141b23;
+    --surface-2:#1c252f;
+    --ink:#e4ebf2;
+    --ink-2:#a0aebc;
+    --ink-3:#6d7b89;
+    --rule:#263039;
+    --rule-strong:#3a4854;
+    --accent:#47bccb;
+    --accent-ink:#7fd6e1;
+    --accent-soft:#10303a;
+    --pass:#4fc98d;
+    --warn:#dda63f;
+    --warn-soft:#322511;
+    --lock:#a897e8;
+    --lock-soft:#201a38;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:16.5px;line-height:1.62;
+}
+.topbar{
+  position:sticky;top:0;z-index:50;background:var(--bg);
+  border-bottom:1px solid var(--rule);
+}
+.topbar-inner{
+  max-width:1120px;margin:0 auto;padding:10px 28px;
+  display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+}
+.mark{
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);white-space:nowrap;
+}
+.topnav{display:flex;gap:16px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.topnav li{margin:0}
+.topnav a{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);text-decoration:none}
+.topnav a:hover{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px 96px}
+.prose{max-width:70ch}
+header.masthead{padding:56px 0 34px;border-bottom:2px solid var(--ink)}
+.eyebrow{
+  font-family:var(--mono);font-size:11.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 16px;
+}
+h1{font-weight:700;font-size:clamp(2.1rem,5.2vw,3.3rem);line-height:1.05;margin:0 0 18px}
+.standfirst{font-size:1.16rem;color:var(--ink-2);max-width:64ch;margin:0 0 18px}
+.meta-strip{
+  display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:26px;
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-3);
+}
+.meta-strip b{color:var(--ink-2);font-weight:500}
+section{padding-top:52px}
+h2{font-weight:600;font-size:1.62rem;margin:0 0 6px;display:flex;gap:14px;align-items:baseline}
+h2 .num{font-family:var(--mono);font-size:.78rem;font-weight:500;color:var(--accent);flex:none}
+.h2-rule{height:1px;background:var(--rule);margin:14px 0 22px}
+h3{font-weight:600;font-size:1.06rem;margin:30px 0 8px}
+h4{
+  font-family:var(--mono);font-weight:600;font-size:11.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink-3);margin:26px 0 10px;
+}
+p{margin:0 0 15px}
+a{color:var(--accent-ink)}
+strong{font-weight:600;color:var(--ink)}
+code{
+  font-family:var(--mono);font-size:.855em;
+  background:var(--surface-2);padding:1px 5px;border-radius:3px;color:var(--ink);
+}
+ul,ol{margin:0 0 15px;padding-left:20px}
+li{margin-bottom:7px}
+.scroll{overflow-x:auto;margin:18px 0 24px;border:1px solid var(--rule);border-radius:5px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.2px;min-width:540px}
+th{
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink-3);text-align:left;padding:11px 14px;
+  border-bottom:1px solid var(--rule-strong);background:var(--surface-2);vertical-align:bottom;
+}
+td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink-2)}
+tr:last-child td{border-bottom:none}
+td strong{color:var(--ink)}
+.pill{
+  display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.09em;text-transform:uppercase;padding:2.5px 8px;border-radius:3px;white-space:nowrap;
+}
+.pill.det{background:var(--accent-soft);color:var(--accent-ink)}
+.pill.llm{background:var(--surface-2);color:var(--ink-2)}
+.pill.lock{background:var(--lock-soft);color:var(--lock)}
+.callout{
+  border-left:3px solid var(--accent);background:var(--accent-soft);
+  padding:16px 20px;border-radius:0 5px 5px 0;margin:22px 0;
+}
+.callout p:last-child{margin-bottom:0}
+.figure{margin:26px 0 12px}
+.figcap{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:12px;line-height:1.6;max-width:72ch}
+.figcap b{color:var(--ink-2);font-weight:500}
+.phase{display:grid;grid-template-columns:auto 1fr;gap:0 18px;padding:15px 0;border-bottom:1px solid var(--rule)}
+.phase:last-of-type{border-bottom:none}
+.phase-n{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);padding-top:3px}
+.phase-b h3{margin:0 0 4px;font-size:1rem}
+.phase-b p{margin:0;font-size:14.6px;color:var(--ink-2)}
+.phase-gate{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:7px;display:block}
+.phase-gate b{color:var(--pass);font-weight:500}
+.open{border:1px solid var(--warn);border-radius:5px;background:var(--warn-soft);padding:20px 22px;margin:20px 0}
+.open h4{margin-top:0;color:var(--warn)}
+.open ol{margin-bottom:0;font-size:14.8px}
+.open li{color:var(--ink-2);margin-bottom:12px}
+footer{
+  margin-top:64px;padding-top:22px;border-top:1px solid var(--rule);
+  font-family:var(--mono);font-size:11px;color:var(--ink-3);line-height:1.8;
+}
+@media (max-width:640px){
+  .wrap,.topbar-inner{padding-left:18px;padding-right:18px}
+  body{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="mark">contraccord &middot; development system</span>
+    <ul class="topnav">
+      <li><a href="#idea">1 The idea</a></li>
+      <li><a href="#files">2 Your files</a></li>
+      <li><a href="#roster">3 Roster</a></li>
+      <li><a href="#flow">4 Flow</a></li>
+      <li><a href="#safeguards">5 Safeguards</a></li>
+      <li><a href="#decisions">6 Decisions</a></li>
+      <li><a href="#memory">7 Memory</a></li>
+      <li><a href="#commands">8 Commands</a></li>
+      <li><a href="#cost">9 Cost</a></li>
+      <li><a href="#weak">10 Weak points</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+    </ul>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Development system &middot; for a reader new to it</p>
+  <h1>How <code>contraccord</code> works</h1>
+  <p class="standfirst">A self-contained description of the development system in this repository: who does what, how work moves from an idea to a commit, what stops a mistake from landing, and where the design is still weak. It assumes no prior knowledge of the system or of AI coding tools.</p>
+  <div class="prose">
+    <p><strong>What this is about.</strong> How <code>contraccord</code> has AI agents change a project&rsquo;s code under one person&rsquo;s approval, as the files in this repository describe it. It is meant to be read before you adopt it.</p>
+    <p><strong>Why it matters.</strong> The system&rsquo;s controls sit in particular places: some are enforced by software, most are written rules that agents follow. A reader who puts a control in the wrong place will trust a change that nothing checked.</p>
+    <p><strong>What is being done.</strong> Each section below is written from the files it names in its source line, and each weak point states how it arises, what it costs and whether it changes the design. Where this page and those files disagree, the files win.</p>
+    <p><strong>Expected outcome.</strong> A reader with no other file open can say who does what, where the owner decides, what stops a bad change, and which parts are still unproven.</p>
+  </div>
+  <div class="meta-strip">
+    <span><b>Rule</b> where this page and the files disagree, the files win</span>
+    <span><b>Covers</b> the development agents only</span>
+    <span><b>Adopting it</b> no install or update command exists yet</span>
+  </div>
+</header>
+
+<section id="idea">
+  <h2><span class="num">01</span> The idea, and why the process is strict</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p><code>contraccord</code> is a development system for one person, the <strong>owner</strong>, whose project&rsquo;s code is written almost entirely by AI coding agents: Claude models, run through the Claude Code tool. It is not a program you run. It is a set of files kept in your repository beside your code: written rules, six agent definitions, seven commands, a few small scripts, the hooks and permission settings that hold some of the rules mechanically, and tests that check those rules stay in place.</p>
+    <p>When agents write most of the code, the owner can no longer read every change, and an agent saying it tested something is not a test. So the system treats an agent&rsquo;s report as a claim, not as evidence, and rests on one rule:</p>
+  </div>
+  <div class="callout">
+    <p><strong>The agents propose; only the owner decides.</strong></p>
+  </div>
+  <div class="prose">
+    <p>Each change is written by one agent and checked by the test suite and by a second agent that did not write it, inside a plan the owner approved. The agent the owner talks to plans the work and settles disagreements between the others, but it cannot edit code and it decides nothing.</p>
+    <p>The rules state their governing principle in these words: &ldquo;Every use of AI is subject to measurement against a human-annotated ground truth, is verified by benchmarks that run locally and reproducibly without AI, and is removable when the measurement stops justifying it.&rdquo; Here the ground truth is the test suite, which runs with no model in the loop.</p>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;What that means on the development side&rdquo;, and its opening; <code>.claude/agents/architecture-strategist.md</code>, &ldquo;Who you are&rdquo;.</p>
+</section>
+
+<section id="files">
+  <h2><span class="num">02</span> What the system holds, and what your project fills in</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>The agents described here are <strong>development agents</strong>: they change your project&rsquo;s code. If your project runs agents of its own, those are a different set, and the names can overlap (a project may have its own &ldquo;planner&rdquo;), so always say which one is meant.</p>
+    <p>The rules the development agents work to are the <strong>development contract</strong>: six files under <code>.ai-context/</code>. <code>README.md</code> is the entry: the roster, the protected surface and the rules for proving a protection. <code>loop.md</code> holds the loop and how much of a plan each role reads; <code>plans.md</code>, what a plan&rsquo;s folder and documents hold; <code>routing.md</code>, how a topic moves from idea to plan and who writes each record; <code>session-record.md</code>, the session record; and <code>development-principles.md</code>, the three development principles and where a decision goes to the owner. Each agent&rsquo;s definition names the files its role reads.</p>
+    <p>The rules are written to be the same in every project. The words in them that belong to your project are kept apart, in a few files that ship with placeholders for you to fill:</p>
+    <ul>
+      <li><strong><code>CLAUDE.md</code></strong>: the project parameters (who the owner is, what the project is, its code directories, what counts as live risk and as a fundamental change, its cost policy), its invariants, and its own protected files.</li>
+      <li><strong><code>.ai-context/project.json</code></strong>: the settings the scripts and tests read: <code>code_dirs</code>, <code>interpreter</code>, <code>approver</code>, <code>invariants_heading</code> and <code>strategist_documents</code>.</li>
+      <li><strong><code>.ai-context/principles.md</code></strong>: your project&rsquo;s own principles and decision log, empty to begin with.</li>
+      <li><strong><code>.ai-context/SESSION.md</code></strong>, <strong><code>.ai-context/open-work.md</code></strong> and the ideas log under <code>.ai-context/ideas/</code>: the records the loop keeps, seeded empty.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;The contract's files&rdquo;; <code>CLAUDE.md</code>, &ldquo;Project parameters&rdquo; and &ldquo;This project's protected files&rdquo;; <code>.ai-context/project.json</code>; <code>.ai-context/principles.md</code>, &ldquo;The principles&rdquo; and &ldquo;Decision log&rdquo;.</p>
+</section>
+
+<section id="roster">
+  <h2><span class="num">03</span> Who is involved</h2>
+  <div class="h2-rule"></div>
+  <h3>The roster</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Role</th><th>What it does</th><th>Model</th><th>Can it decide?</th></tr></thead>
+      <tbody>
+        <tr><td><strong>The owner</strong> <span class="pill lock">human</span></td><td>Sets direction and priorities. Approves each plan&rsquo;s root index and, for each milestone, gives permission to write its plan, approves that plan, and closes the milestone. Rules on every escalation.</td><td>&mdash;</td><td><strong>Yes, the only one</strong></td></tr>
+        <tr><td><strong>architecture-strategist</strong> <span class="pill llm">agent</span></td><td>The main session: the one the owner talks to. Writes the root index and each milestone&rsquo;s plan, deploys every other agent, adjudicates each kickoff and each review, and keeps the session record.</td><td>Opus</td><td>No</td></tr>
+        <tr><td><strong>planner</strong> <span class="pill llm">agent</span></td><td>Hardens one slice of an approved milestone plan into its kickoff: the files it changes, the gaps between the plan and the files as they are, how to verify it, and the mutation set.</td><td>Opus</td><td>No</td></tr>
+        <tr><td><strong>coder</strong> <span class="pill llm">agent</span></td><td>Carries out exactly one slice: against its kickoff, or, for a verbatim slice, by applying the approved text exactly. The code and its tests together.</td><td>Sonnet</td><td>No</td></tr>
+        <tr><td><strong>reviewer</strong> <span class="pill llm">agent</span></td><td>Audits one slice&rsquo;s change against its kickoff or entry, or a milestone&rsquo;s whole change against its plan, without seeing the coder&rsquo;s reasoning.</td><td>Sonnet, effort medium; Opus for each milestone-close review</td><td>No</td></tr>
+        <tr><td><strong>impact-analyst</strong> <span class="pill llm">agent</span></td><td>Before anything is planned, measures what an idea would touch: files, invariants, protected files, tests and size.</td><td>Sonnet, effort medium</td><td>No</td></tr>
+        <tr><td><strong>research-reviewer</strong> <span class="pill llm">agent</span></td><td>Surveys outside sources when a decision needs evidence from beyond the repository, with citations.</td><td>Opus</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>&ldquo;Opus&rdquo; and &ldquo;Sonnet&rdquo; are two Claude models: Opus is the more capable, Sonnet the cheaper. &ldquo;Effort&rdquo; is a setting in an agent&rsquo;s definition file; only the reviewer and the impact-analyst set one. The rules give the reasons for the split:</p>
+    <ul>
+      <li><strong>The planner is on Opus</strong> because it runs once per slice that has a kickoff, and that slice&rsquo;s coder and review inherit its mistakes.</li>
+      <li><strong>The coder is on Sonnet</strong> because it runs once or more per slice, so that is where the token volume is. Kickoffs and verbatim entries must be precise enough that a coder never improvises.</li>
+      <li><strong>The reviewer and the impact-analyst are on Sonnet at medium effort</strong>, with their instructions unchanged: the reviewer still re-runs the suite and the mutations itself.</li>
+      <li><strong>Each milestone-close review runs on Opus</strong>, by a model choice in the brief that deploys it, so a stronger model checks the sum of each milestone&rsquo;s work.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;The roster&rdquo; and &ldquo;Model assignments&rdquo;; the <code>model:</code> and <code>effort:</code> lines of the six definitions in <code>.claude/agents/</code>.</p>
+
+  <h3>How the agents relate</h3>
+  <div class="prose">
+    <p>The architecture-strategist is the <strong>main session</strong>: the conversation the owner has open, run as that agent by a setting in <code>.claude/settings.json</code>. It is the only agent the owner talks to. The other five are <strong>subagents</strong>: it starts each one with a written brief, the subagent does its one job in its own context, writes its results to a file, reports back once, and ends.</p>
+    <p>There is deliberately <strong>no separate orchestrator agent</strong>. The main session already holds the context; a layer above it would only re-derive what it knows.</p>
+    <p>The architecture-strategist <strong>never modifies code, tests or scripts</strong>, not even a one-line fix, and never steps into the planner&rsquo;s, coder&rsquo;s or reviewer&rsquo;s role. If deploying an agent fails (a session limit, a permission, a tool error), it stops and reports to the owner rather than doing the work another way. The reason the rules give: several layers of agents rewriting the same code is what makes development cycles indefinite.</p>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.claude/agents/architecture-strategist.md</code>, &ldquo;Who you are&rdquo; and &ldquo;Role boundaries&rdquo;; <code>.ai-context/README.md</code>, &ldquo;The roster&rdquo;; <code>.claude/settings.json</code>.</p>
+</section>
+
+<section id="flow">
+  <h2><span class="num">04</span> How work flows</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>Every change follows the same loop. The figure lists its steps in order, in four groups. Each step names the role doing the work with a pill, and what leaves the step in the line beneath it. Every point where the owner decides is marked <span class="pill lock">owner</span>.</p>
+    <p>A plan has <strong>three altitudes</strong>, each written by one role: the <strong>root index</strong> (what the whole topic is, and its list of milestones), one <strong>plan</strong> per <strong>milestone</strong>, and one <strong>kickoff</strong> per <strong>slice</strong>. A slice is sized so one coder run completes it. Plans live in <code>tasks/&lt;topic&gt;/</code>, a folder git ignores.</p>
+  </div>
+
+  <div class="figure">
+    <h4>Before any plan</h4>
+    <div class="phase">
+      <div class="phase-n">1</div>
+      <div class="phase-b">
+        <h3>An idea is raised</h3>
+        <p><span class="pill lock">owner</span> types <code>/assess-ideas</code> with one or more ideas.</p>
+        <span class="phase-gate">Exit when &rarr; <b>the idea is triaged</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">2a</div>
+      <div class="phase-b">
+        <h3>Triage</h3>
+        <p><span class="pill llm">architecture-strategist</span> classes the idea from documents alone, against the fixed rubric in <code>.ai-context/ideas/rules.md</code>. Has it been rejected before? Would it break a rule? Is it worth a plan of its own, worth bundling with similar ideas, or only worth recording?</p>
+        <span class="phase-gate">Settled by triage &rarr; <b>logged in the ideas log, with no topic folder; the loop stops here</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">2b</div>
+      <div class="phase-b">
+        <h3>Feasibility: how big is it?</h3>
+        <p><span class="pill llm">architecture-strategist</span> applies the <strong>3-file rule</strong>. It counts the code files the idea would touch: any file under the project&rsquo;s code directories, under <code>.ai-context/tools/</code>, or the harness settings files. The count is estimated from the project&rsquo;s code map plus a search for file names, without opening any file. Three or fewer, it sizes the idea itself. Four or more, it deploys the <span class="pill llm">impact-analyst</span>. When the idea depends on evidence outside the repository it also deploys the <span class="pill llm">research-reviewer</span>. The count can undercount, so an inline assessment that finds it needs a fourth file stops and deploys the analyst.</p>
+        <span class="phase-gate">Exit when &rarr; <b>the size is known</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">2c</div>
+      <div class="phase-b">
+        <h3>Recommendation</h3>
+        <p><span class="pill llm">architecture-strategist</span> recommends proceeding, bundling or recording, showing every check and rating. It is written to <code>assess/recommendation.md</code> in the topic&rsquo;s folder, so it survives the conversation being cleared. Then it waits.</p>
+        <span class="phase-gate">Exit when &rarr; <b>the owner has the recommendation</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">3</div>
+      <div class="phase-b">
+        <h3>The owner decides the direction</h3>
+        <p><span class="pill lock">owner</span> types <code>/decide-direction &lt;topic&gt;</code> and rules on the recommendation.</p>
+        <span class="phase-gate">The owner decides &rarr; <b>a plan, a bundle, a record, or not taken forward; only a plan continues</b></span>
+      </div>
+    </div>
+
+    <h4>The plan, at three altitudes</h4>
+    <div class="phase">
+      <div class="phase-n">4</div>
+      <div class="phase-b">
+        <h3>The root index</h3>
+        <p><span class="pill llm">architecture-strategist</span> writes it in session when the owner types <code>/formulate-plan &lt;topic&gt;</code>. The command writes the root index and nothing else, and stops.</p>
+        <span class="phase-gate">The owner decides &rarr; <b>approves the root index, or sends it back for a redraft</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">5</div>
+      <div class="phase-b">
+        <h3>Each milestone&rsquo;s plan</h3>
+        <p><span class="pill lock">owner</span> gives permission to write a milestone&rsquo;s plan. In asking, <span class="pill llm">architecture-strategist</span> names each protected file the milestone is expected to change, and asks whether that change goes by a verbatim slice. It then writes the milestone&rsquo;s plan at that milestone&rsquo;s own boundary, in session, with no command. The owner&rsquo;s approval of the plan is the go for every planner, coder and reviewer the milestone deploys.</p>
+        <span class="phase-gate">The owner decides &rarr; <b>approves the milestone plan, or sends it back</b></span>
+      </div>
+    </div>
+
+    <h4>Each slice, inside a milestone</h4>
+    <div class="phase">
+      <div class="phase-n">6</div>
+      <div class="phase-b">
+        <h3>The kickoff</h3>
+        <p>A fresh <span class="pill llm">planner</span> writes the slice&rsquo;s kickoff once the slices before it have closed, against the files as they then stand. <span class="pill llm">architecture-strategist</span> adjudicates it, recording a ruling and the word &ldquo;go&rdquo;. A <strong>verbatim slice</strong> has no planner and no kickoff: its plan entry gives every change as exact text with the owner&rsquo;s dated approval, and the strategist checks that against three conditions and records the go.</p>
+        <span class="phase-gate">Exit when &rarr; <b>the kickoff&rsquo;s adjudication says go</b>; or an escalation trigger fires &rarr; <b>stop and report to the owner</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">7</div>
+      <div class="phase-b">
+        <h3>One coder carries out the slice</h3>
+        <p>One fresh <span class="pill llm">coder</span> writes the code with its tests, and runs the kickoff&rsquo;s mutations on a copy before committing: it breaks each protection the slice adds or relies on, to prove a test notices. A verbatim slice runs none, having none.</p>
+        <span class="phase-gate">Exit when &rarr; <b>one commit, with the suite run</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">8</div>
+      <div class="phase-b">
+        <h3>Slice review</h3>
+        <p>A fresh <span class="pill llm">reviewer</span> audits the diff against the kickoff, then the plan, then the invariants. It never sees the coder&rsquo;s reasoning.</p>
+        <span class="phase-gate">Exit when &rarr; <b>approve, or changes requested</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">9</div>
+      <div class="phase-b">
+        <h3>The suite decides; the slice closes or gets a fix round</h3>
+        <p>If the suite is red the change does not land, and the test is never the thing that changes. <span class="pill llm">architecture-strategist</span> adjudicates the review. If changes are requested, a <strong>fix round</strong> of the same slice runs against the same kickoff with a fresh coder, with no stop for the owner unless an escalation trigger fires. If the slice is approved, it closes: <code>/checkpoint</code> writes and commits the session record, and the next slice&rsquo;s planner is released. <strong>A slice boundary does not stop the loop.</strong></p>
+        <span class="phase-gate">Changes requested &rarr; <b>fix round, back to the coder</b> &middot; Approved &rarr; <b>slice closes; the next slice&rsquo;s kickoff</b></span>
+      </div>
+    </div>
+
+    <h4>At the milestone boundary</h4>
+    <div class="phase">
+      <div class="phase-n">10</div>
+      <div class="phase-b">
+        <h3>Milestone-close review</h3>
+        <p>After the last slice closes, a fresh <span class="pill llm">reviewer</span> on Opus audits the milestone&rsquo;s cumulative change against the plan&rsquo;s acceptance criteria. It covers only what no slice review could see: how slices interact, and the milestone-level criteria. If it finds something to fix, <span class="pill llm">architecture-strategist</span> proposes a <strong>fix slice</strong> under the same milestone.</p>
+        <span class="phase-gate">Exit when &rarr; <b>the review is adjudicated and reported to the owner in one screen</b></span>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-n">11</div>
+      <div class="phase-b">
+        <h3>The owner closes the milestone</h3>
+        <p><span class="pill lock">owner</span> reads the report, which lists every trivial resolution made inside the milestone, authorises or defers a proposed fix slice, then closes the milestone. This is the scheduled stop.</p>
+        <span class="phase-gate">Fix slice authorised &rarr; <b>it runs as any slice, then the milestone-close review runs again</b> &middot; Closed &rarr; <b>permission for the next milestone&rsquo;s plan, or, after the last milestone, <code>/close-plan</code> closes the plan</b> &middot; Dropped &rarr; <b><code>/close-plan</code> ends the plan</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <p><strong>Escalation triggers stop the work anywhere inside a milestone.</strong> Each is an unscheduled stop: the strategist runs <code>/checkpoint</code>, reports to the owner and waits. The four are: a change of direction (any change to a milestone&rsquo;s objective or done-when, or to the root index&rsquo;s goal, end-state or milestone list); a critical assumption in analysis work (something unmeasured that the slice&rsquo;s result depends on); anything unexpected that is more than trivial; and a decision the owner keeps (the five kinds in section 6). <strong>Trivial</strong> means all four of these hold: the strategist can resolve it inside the approved plan; no slice&rsquo;s objective, target files or done-when changes; nothing is assumed that has not been measured; and the owner would not plausibly have ruled differently. When in doubt, it goes to the owner.</p>
+  </div>
+  <div class="callout">
+    <p><strong>The owner&rsquo;s exception.</strong> When the owner directs that something be addressed now, assessment can be skipped. The owner types <code>/formulate-plan &lt;topic&gt; &lt;direction&gt;</code> for a topic with no folder. The command asks the owner to confirm the new topic, lists it in <code>.ai-context/SESSION.md</code> as approved, and the strategist writes the root index in the same session. A topic name alone, with no folder, is refused. The confirmation is what stops a mistyped topic: nothing else checks the name. Only the owner can invoke it, and an idea already in the ideas log goes back through <code>/assess-ideas</code> instead.</p>
+  </div>
+  <div class="prose">
+    <p>The two commands <code>/checkpoint</code> and <code>/resume-plan</code> only protect context while a plan runs: one saves where things stand, the other restores it after a clear. Neither decides a direction or writes a plan.</p>
+    <h3>Three kinds of work, kept apart</h3>
+    <ul>
+      <li><strong>A new idea</strong> goes through assessment, then the owner&rsquo;s direction, then a plan. The direction is approved before any plan is drafted.</li>
+      <li><strong>A fix</strong> closes a gap between a plan and its implementation. Inside a slice it is a fix round of the open slice; what a milestone-close review finds is fixed by a fix slice of that milestone. It is <strong>never a direction</strong>. A fix that reaches past its slice&rsquo;s target files goes to the owner.</li>
+      <li><strong>A separate issue found mid-plan</strong> that needs its own assessment becomes a new idea with its own topic. <strong>It does not hold up the plan already running.</strong></li>
+    </ul>
+    <p>Small work has no route of its own. Inside an active plan it comes in as a fix round of the slice it belongs to, or as a new slice or milestone of that plan, which the strategist proposes and the owner authorises. Triage never routes an idea into an active plan.</p>
+    <h3>The verbatim slice</h3>
+    <p>A slice skips the planner when all three of these hold, each checked on the page and never judged: its plan entry gives every change as exact text and says where it goes; the owner approved that text and the entry quotes the approval with its date; and it changes documents only, never code, tests, scripts or config. A coder applies the text exactly, and may re-wrap lines but not reword them. If it cannot, because the anchor is missing, appears twice or conflicts with what is there, it stops and reports. A reviewer then checks two things: that the commit is the entry&rsquo;s text and nothing else, and that the text reads right where it lands. So the strategist writes no text the owner has not approved, a coder applies it, and a reviewer who wrote neither audits it.</p>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/loop.md</code>, &ldquo;The loop&rdquo;, &ldquo;The owner's gates&rdquo; and &ldquo;Escalation triggers&rdquo;; <code>.ai-context/routing.md</code>, &ldquo;What direction approval writes&rdquo;, &ldquo;Routing&rdquo; and &ldquo;Opening a topic without assessment&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;The verbatim slice&rdquo;; <code>.ai-context/ideas/rules.md</code>.</p>
+</section>
+
+<section id="safeguards">
+  <h2><span class="num">05</span> What stops a bad change from landing</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>These are the safeguards, from strongest to weakest. The strongest are enforced by software; the weaker ones depend on agents following written instructions.</p>
+  </div>
+
+  <h3>Enforced by software</h3>
+  <div class="prose">
+    <ul>
+      <li><strong>The test suite is the ground truth</strong> <span class="pill det">deterministic</span>. It runs locally, with no AI involved. No agent may weaken, skip or delete a test to make a change pass, and adding a test is always allowed. Tests state in plain words why they exist, so a reader can tell what breaks if one fails.</li>
+      <li><strong>Tests guard the rules themselves.</strong> They fail if the deny rules, the approved-tools list, the session settings, the edit guard or the session record drift from what the rules say; if a rules document cites a file, a section or a numbered item that does not exist; if a development tool imports a network module; or if a control character lands in a text file.</li>
+      <li><strong>The architecture-strategist can run only an approved list of commands.</strong> The list, <code>.ai-context/tools/APPROVED.md</code>, is mirrored in the harness&rsquo;s permission settings, and a test fails if the two disagree. It ships with no rows: the suite runner and the cost tool appear below its table as worked examples, not approved, until the owner makes one live with a dated approval. Anything not on the list is denied.</li>
+      <li><strong>Each subagent has a fixed list of tools.</strong> Each subagent&rsquo;s definition in <code>.claude/agents/</code> lists its tools. Only the research-reviewer can reach the web, and none can deploy another agent. Every subagent can write and edit files, so what a reviewer or planner may change is set by its definition&rsquo;s instructions, not by its tool list.</li>
+      <li><strong>Every subagent starts fresh.</strong> The settings deny <code>SendMessage</code>, the one tool that would continue a finished subagent, so each deployment is new and briefed from files on disk, and a test keeps the denial in place.</li>
+      <li><strong>Three git commands are denied to every session.</strong> The settings refuse <code>git add -A</code>, <code>git stash</code> and <code>git push</code>, each alone or with arguments, as measured on Windows in the VS Code extension. It is a second layer: the written bans in each definition stay, a test fails if one of the six deny entries is removed, and other spellings of the same command (<code>git add .</code>, <code>git add --all</code>, <code>git add -u</code>) ran past it when measured.</li>
+      <li><strong>The architecture-strategist cannot edit code with its file tools.</strong> A hook that runs before every Edit, Write and NotebookEdit allows the architecture-strategist, inside the repository, only two lists: the development system&rsquo;s own documents, written in the guard script, with Markdown files and the session log under <code>tasks/</code>; and the project&rsquo;s own files and folders listed under <code>strategist_documents</code> in <code>.ai-context/project.json</code> (as shipped, <code>docs/</code> and <code>README.md</code>). It refuses everything else, which takes in the code directories, the harness settings, the agent definitions and any new folder until someone lists it. Paths outside the repository pass, and every other agent passes. <code>.ai-context/project.json</code> and <code>.ai-context/tools/</code> are refused by name before the settings are read, so neither a broken settings file nor a listed entry can unlock them. The rule itself is the prose in the strategist&rsquo;s definition; the hook is the second layer that makes it mechanical. Its limits are stated in its docstring, not hidden: it does not see a write made through a shell command or a script, and a listed folder admits a file of any type.</li>
+      <li><strong>Records load automatically.</strong> A start-up hook prints <code>.ai-context/SESSION.md</code> and the session&rsquo;s id into every new, cleared, compacted or resumed session, so no session starts blind.</li>
+    </ul>
+  </div>
+
+  <h3>Enforced by process</h3>
+  <div class="prose">
+    <ul>
+      <li><strong>The reviewer never sees the coder&rsquo;s reasoning.</strong> Ideally a second AI vendor would audit the first; only one vendor is available, so independence comes from <em>information asymmetry</em> instead. The reviewer gets the change, the plan and the invariants, never the argument for the change. It audits the artifact, not the argument.</li>
+      <li><strong>The slice review has three checks that follow from the kickoff.</strong> A change touching a file not in the kickoff&rsquo;s target files is a finding. A measured result outside the kickoff&rsquo;s expected impact is a finding even when the code is right. And the kickoff&rsquo;s stated backward-compatibility posture is checked. A verbatim slice is reviewed against its plan entry instead.</li>
+      <li><strong>Every protection is proven by breaking it.</strong> A slice that adds or depends on a protection lists, in its kickoff, the changes that should make a test fail: one <strong>mutation</strong> per clause. The coder makes each change on a copy, never the real files, confirms a test fails and reports which assertion failed and on what value. A rule with &ldquo;and&rdquo; or &ldquo;or&rdquo; in it has at least two clauses, and each gets its own mutation. The rules give the reason: nine consecutive steps once shipped with a clause nobody had mutated.</li>
+      <li><strong>A protected surface.</strong> A coder may not change these without the owner&rsquo;s explicit approval in the request: the approved-tools list, the project settings file, every agent definition, any test whose docstring states an invariant, and every file your project lists in <code>CLAUDE.md</code> under its own protected files. A verbatim slice&rsquo;s quoted approval counts as that approval, because the owner approved the exact text and where it goes.</li>
+      <li><strong>The owner approves every direction, each root index and each milestone&rsquo;s plan,</strong> and anything that changes what your project names as live risk reaches the owner as a diff to approve.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;What that means on the development side&rdquo;, &ldquo;The protected surface&rdquo; and &ldquo;Four standing constraints on proving a protection&rdquo;; <code>CLAUDE.md</code>, &ldquo;This project's protected files&rdquo;; <code>.ai-context/loop.md</code>, loop steps 6 and 7; <code>.ai-context/plans.md</code>, &ldquo;The verbatim slice&rdquo; and &ldquo;Every plan keeps these&rdquo;; <code>.claude/settings.json</code>; <code>.ai-context/tools/APPROVED.md</code>; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>tests/test_approved_tools.py</code>, <code>tests/test_subagent_freshness.py</code>, <code>tests/test_git_deny_rules.py</code>, <code>tests/test_strategist_edit_guard.py</code>, <code>tests/test_settings_guard.py</code>, <code>tests/test_session_record_schema.py</code>, <code>tests/test_doc_references.py</code>, <code>tests/test_dev_tools_offline.py</code> and <code>tests/test_docs_integrity.py</code>.</p>
+</section>
+
+<section id="decisions">
+  <h2><span class="num">06</span> How decisions get made without asking the owner everything</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <ul>
+      <li><strong>Principles settle routine questions.</strong> The architecture-strategist decides routine questions by applying the three development principles in <code>.ai-context/development-principles.md</code> and your project&rsquo;s own principles in <code>.ai-context/principles.md</code>, and logs each decision there. Your project writes its own principles; the file ships with none.</li>
+      <li><strong>Five kinds of decision are the owner&rsquo;s</strong> and always go to the owner: anything that changes live risk (as a diff to approve); anything that costs money, creates an account, or needs the owner&rsquo;s credentials or an administrator prompt; anything hard to reverse or outward-facing; two principles genuinely in conflict; and anything that changes how the system fundamentally operates. Inside a milestone this is the fourth escalation trigger; where no topic is open, it goes to the owner in the session&rsquo;s report.</li>
+      <li><strong>Inside a milestone, three more escalation triggers</strong> go to the owner: a change of direction, a critical assumption in analysis work, and anything unexpected that is more than trivial. A trivial resolution is still recorded, in the kickoff&rsquo;s adjudication, and listed for the owner at the milestone stop, so none is invisible. The triggers and the four conditions for &ldquo;trivial&rdquo; are in section 4.</li>
+      <li><strong>Two brakes on endless rework.</strong>
+        <ul>
+          <li><em>&ldquo;Three cycles without convergence means rethink, not patch&rdquo;:</em> if planning, coding and reviewing go round three times on the same problem without settling, work on it stops and the approach is reassessed with the owner rather than patched again.</li>
+          <li><em>&ldquo;Simple and defensible first; write down how it improves later&rdquo;:</em> every new unit of work starts as the simplest version that one sentence can explain, with its known limits stated. Improvements are written down as deferred work, not built.</li>
+        </ul>
+      </li>
+      <li><strong>The ideas log</strong> (<code>.ai-context/ideas/log.md</code>, with its rules in <code>.ai-context/ideas/rules.md</code>) is append-only. A rejected idea stays with its reason, so nobody proposes it again.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/development-principles.md</code>, &ldquo;The principles&rdquo; and &ldquo;When a decision goes to the owner&rdquo;; <code>.ai-context/principles.md</code>, &ldquo;How they are used&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;Escalation triggers&rdquo; and &ldquo;What a trivial resolution still owes&rdquo;; <code>.ai-context/ideas/rules.md</code>.</p>
+</section>
+
+<section id="memory">
+  <h2><span class="num">07</span> Memory: how work survives between sessions</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>An AI session has no memory beyond its current conversation, and long conversations get cleared or automatically summarised. The system therefore keeps its state on disk, in a few deliberately small places.</p>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Record</th><th>What it holds</th><th>Tracked in git?</th></tr></thead>
+      <tbody>
+        <tr><td><code>.ai-context/SESSION.md</code> (part of the <strong>session record</strong>)</td><td>One screen, edited in place and never appended: at most 40 lines, which the suite checks. One row per active plan with its host, open step and next action; one row per topic not yet planned, with its direction status; and anything owed by the owner. Written by <code>/checkpoint</code> at its six occasions (a slice close, a milestone close, an escalation, a failed deployment, an agent deployed, and on demand), by <code>/close-plan</code> when a topic ends, and at each row write.</td><td>Yes</td></tr>
+        <tr><td><code>tasks/&lt;topic&gt;/index.md</code></td><td>The root index: the milestone index, cross-milestone decisions, deferred work, and a Resume section saying what to read, and what not to, to pick the plan up.</td><td>No</td></tr>
+        <tr><td><code>tasks/&lt;topic&gt;/mNN/plan.md</code></td><td>One milestone&rsquo;s plan, with its adjudication section and its milestone-close review files.</td><td>No</td></tr>
+        <tr><td><code>tasks/&lt;topic&gt;/mNN/sNN/</code></td><td>One slice&rsquo;s folder: its kickoff, its review files and every artifact an agent produces for it. No file records a coder&rsquo;s return; the strategist records it in the kickoff&rsquo;s adjudication.</td><td>No</td></tr>
+        <tr><td><code>tasks/&lt;topic&gt;/_ai_session_id.log</code></td><td>One line per session and per close, for each window from the assessment to a milestone&rsquo;s close. The cost tool reads it (section 9).</td><td>No</td></tr>
+        <tr><td><code>.ai-context/principles.md</code>, <code>.ai-context/development-principles.md</code>, <code>.ai-context/ideas/</code></td><td>The principles, and the ideas log with its rules.</td><td>Yes</td></tr>
+        <tr><td><code>docs/</code></td><td>This page.</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>A topic stays under Active assessments in <code>.ai-context/SESSION.md</code> until its root index is written, and only then moves to Active plans. A topic has its row from the moment its folder exists, so another host can see the topic is taken.</p>
+    <p>Plans under <code>tasks/</code> are scratch: untracked, and they exist only on the computer that holds them. Anything that matters long-term is promoted into a tracked document, a test, or a commit message. Commit messages carry the reasoning, including what was tried and rejected.</p>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/session-record.md</code>, &ldquo;The session record&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo; and &ldquo;Layout&rdquo;; <code>.ai-context/routing.md</code>, &ldquo;The session log&rdquo; and &ldquo;SESSION.md rows&rdquo;; <code>.claude/commands/checkpoint.md</code>, &ldquo;Occasions&rdquo;.</p>
+</section>
+
+<section id="commands">
+  <h2><span class="num">08</span> Commands: how a session is started</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>Most of a session&rsquo;s cost is not the thinking but the orientation: re-reading files to work out where things stand. So each kind of session starts from a command that names exactly what to read and where to stop.</p>
+    <p><strong>Commands</strong> are typed into Claude Code (<code>/name</code>) and live in <code>.claude/commands/</code>. All but one start, resume, save or end a piece of work. <code>/elaborate</code> starts nothing: it is typed in a session already running, to explain something put to the owner there.</p>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>/assess-ideas</code></td><td>Start with new ideas: triage, size, write a recommendation, stop.</td></tr>
+        <tr><td><code>/decide-direction &lt;topic&gt;</code></td><td>Present a finished recommendation and record the owner&rsquo;s decision: <code>plan</code>, <code>bundle:&lt;theme&gt;</code>, <code>record</code>, or not taken forward.</td></tr>
+        <tr><td><code>/formulate-plan &lt;topic&gt; [direction]</code></td><td>Write a plan&rsquo;s <strong>root index</strong> and nothing else: no milestone plan and no kickoff. For a topic the owner approved as a plan, or one sent back. Given the owner&rsquo;s direction for a topic with no folder, it first opens the topic without assessment.</td></tr>
+        <tr><td><code>/resume-plan [topic]</code></td><td>Pick up a plan mid-flight after the conversation was cleared or compacted, at the altitude the session record&rsquo;s open step gives. It marks each recorded agent found or lost, deploys no agent, and waits for the owner&rsquo;s go.</td></tr>
+        <tr><td><code>/checkpoint [topic] [occasion]</code></td><td>Write the session record at one of six occasions (a slice close, a milestone close, an escalation, a failed deployment, an agent deployed, or on demand) and commit it. On demand, it stops at the slice&rsquo;s next safe point and releases no new agent.</td></tr>
+        <tr><td><code>/close-plan &lt;topic&gt; &lt;occasion&gt;</code></td><td>End a topic and write its session record: a plan close after the last milestone, a drop at a milestone stop, or an abandonment before it is planned. Run in the session that receives the owner&rsquo;s ruling.</td></tr>
+        <tr><td><code>/elaborate [item]</code></td><td>Explain one item put to the owner, such as an escalation, a plan item or a review finding, for someone who has not followed the work: what the thing is and why the system has it, what this instance is, what each option changes, then the recommendation. It writes nothing and rules on nothing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>Each milestone&rsquo;s plan is written by the strategist in session, at that milestone&rsquo;s boundary and on the owner&rsquo;s permission. No command writes it.</p>
+  </div>
+
+  <h3>Which one to use</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Situation</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td>New ideas to raise, an assessment that was interrupted, or a decided idea coming back to be assessed again</td><td><code>/assess-ideas</code></td></tr>
+        <tr><td>An assessment is done and waits for the owner&rsquo;s direction</td><td><code>/decide-direction &lt;topic&gt;</code></td></tr>
+        <tr><td>The owner approved it as a plan and no root index is written yet, or the root index was sent back</td><td><code>/formulate-plan &lt;topic&gt;</code></td></tr>
+        <tr><td>A root index is written and waits for the owner&rsquo;s approval or send-back</td><td>Nothing to type: the owner rules in the session, which records it</td></tr>
+        <tr><td>A direction never logged as an idea needs a plan, or the owner directs that something be addressed now</td><td><code>/formulate-plan &lt;topic&gt; &lt;direction&gt;</code></td></tr>
+        <tr><td>A plan is in flight, in a new session or after a clear, including between milestones</td><td><code>/resume-plan &lt;topic&gt;</code></td></tr>
+        <tr><td>A slice needs a fix</td><td>No command: a fix round of the open slice, or a fix slice after a milestone-close review</td></tr>
+        <tr><td>The owner closes a plan&rsquo;s last milestone, drops a plan at a milestone stop, or abandons a topic not yet planned</td><td><code>/close-plan &lt;topic&gt; &lt;occasion&gt;</code>, in the session that receives the ruling</td></tr>
+        <tr><td>The owner does not follow an item put to them</td><td><code>/elaborate [item]</code></td></tr>
+        <tr><td>Anywhere, to stop safely</td><td><code>/checkpoint</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.claude/commands/</code>, the seven files; <code>.ai-context/routing.md</code>, &ldquo;Routing&rdquo; and &ldquo;What direction approval writes&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Who writes it&rdquo;; <code>.ai-context/templates/elaboration.md</code>.</p>
+</section>
+
+<section id="cost">
+  <h2><span class="num">09</span> Controlling cost</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>Usage is metered, so the design spends tokens deliberately. This page claims no saving from any of the measures below: only the bounded-reading rule carries a measurement, and it is of bytes read, not of tokens spent.</p>
+    <ul>
+      <li><strong>Model split</strong> (section 3): the cheaper model where the volume is.</li>
+      <li><strong>Bounded reading.</strong> The architecture-strategist reads the root index, the open milestone&rsquo;s plan and the open slice&rsquo;s kickoff and review files, never closed ones. A brief names one slice; needing a second slice&rsquo;s kickoff means the slice is wrongly scoped. When this rule was added, it cut what a brief pointed into from 213,494 bytes to 50,564 on the plan it was measured on.</li>
+      <li><strong>Every deployment is fresh</strong>, briefed from files on disk, so a finished agent&rsquo;s whole conversation is never carried into the next round.</li>
+      <li><strong>The verbatim slice</strong> skips the planner when a change is exact text the owner has already approved, because for a change that small the kickoff mostly repeats the plan back.</li>
+      <li><strong>The session record</strong> makes clearing a long conversation cheap, because nothing lives only in it.</li>
+      <li><strong>A cost estimate per plan.</strong> When a plan closes or is dropped, <code>/close-plan</code> runs the cost tool, which estimates token cost per step, role and model, at API list price, from the session log and the transcripts it names. Only the architecture-strategist runs it, once the owner has approved it on the approved-tools list, and the total goes into the commit that ends the plan as one line.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/loop.md</code>, &ldquo;How much of a plan to read&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;The verbatim slice&rdquo;; <code>.ai-context/routing.md</code>, &ldquo;The cost tool&rdquo; and &ldquo;The cost trace&rdquo;; <code>.claude/commands/close-plan.md</code>, &ldquo;Occasions&rdquo;; <code>.claude/agents/architecture-strategist.md</code>, &ldquo;Every deployment is a fresh agent&rdquo;.</p>
+</section>
+
+<section id="weak">
+  <h2><span class="num">10</span> Where the design is weak</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <p>Stated plainly. Each item says how it arises, what it costs, and whether it would change the design or is a guard at the edge.</p>
+  </div>
+  <div class="open">
+    <h4>Weaknesses and open measurements</h4>
+    <ol>
+      <li><strong>Nothing here is measured against another way of working.</strong> There is no baseline, so nothing shows that the system reduces defects, review rounds or tokens.<br>
+        <strong>How it arises:</strong> happens in normal use. Any reader asking whether it is better meets it.<br>
+        <strong>What it costs:</strong> the system may be slower or dearer than an alternative, and nobody can tell yet.<br>
+        <strong>Design or edge:</strong> edge; it is a limit on what may be claimed.</li>
+      <li><strong>Much of the process is prose, not enforcement.</strong> The strategist&rsquo;s role limits, the milestone stop, the escalation triggers and the test for trivial, which command handles which situation, and what a brief must contain are all written instructions. Section 5 separates the two kinds. The mechanical layers each cover one route and keep the prose they back: the edit guard does not see shell or script writes, and the git denies do not catch other spellings of the same command.<br>
+        <strong>How it arises:</strong> happens in normal use, whenever an agent misreads or skips a written rule.<br>
+        <strong>What it costs:</strong> a process error that no test catches, found only by a reviewer or by the owner.<br>
+        <strong>Design or edge:</strong> design. Moving a rule into software changes how it is enforced.</li>
+      <li><strong>Nothing checks the record of an approval against what the owner said.</strong> The agent that receives the owner&rsquo;s approval writes the record of it.<br>
+        <strong>How it arises:</strong> happens only in an unusual but real situation: the main session records an approval wrongly.<br>
+        <strong>What it costs:</strong> work released on an approval the owner did not give, seen only when the owner reads the record.<br>
+        <strong>Design or edge:</strong> design.</li>
+      <li><strong>It has been used and tested on Windows only.</strong> The hooks run the interpreter named in <code>.ai-context/project.json</code>, which ships with a Windows path; macOS and Linux are untested.<br>
+        <strong>How it arises:</strong> happens in normal use for anyone not on Windows.<br>
+        <strong>What it costs:</strong> the hooks, the edit guard among them, may not start until the interpreter is changed; what the harness then does is not measured here.<br>
+        <strong>Design or edge:</strong> edge. The interpreter is one setting, and the two hook commands in <code>.claude/settings.json</code> are written out to match it; tests fail until they do.</li>
+      <li><strong>There is no install or update command yet.</strong> Both are planned and not built, so the repository is for reading.<br>
+        <strong>How it arises:</strong> happens in normal use, for anyone who wants to adopt it today.<br>
+        <strong>What it costs:</strong> adopting it means copying and filling the files by hand, with no way to take later changes.<br>
+        <strong>Design or edge:</strong> edge; a missing tool, not a change to the rules.</li>
+      <li><strong>Agent performance is not measured.</strong> Cost is estimated per plan; how often each agent catches or misses a defect is not counted, and how the Sonnet reviewer compares with Opus is not measured. The milestone-close review on Opus is the check on that.<br>
+        <strong>How it arises:</strong> happens in normal use.<br>
+        <strong>What it costs:</strong> a weaker review can still read as approval, and the loop cannot yet be shown to be worth keeping.<br>
+        <strong>Design or edge:</strong> edge. Counting what each agent caught and missed would not change the loop.</li>
+      <li><strong>A change of mind at a milestone stop can waste up to one milestone of agent spend.</strong> Approving a milestone&rsquo;s plan is the go for every slice in it, with no scheduled stop between slices. The escalation triggers exist to catch causes earlier.<br>
+        <strong>How it arises:</strong> happens only in an unusual but real situation: the owner changes direction after a milestone has run.<br>
+        <strong>What it costs:</strong> up to one milestone of token spend, where a stop per slice would have wasted one slice.<br>
+        <strong>Design or edge:</strong> design. It is the price of the milestone stop.</li>
+      <li><strong>Whether a background subagent survives a <code>/clear</code> is unmeasured.</strong> A resume cannot tell a dead agent from a live one, so it deploys nothing on its own, treats any output it finds as unverified, and waits for the owner&rsquo;s go.<br>
+        <strong>How it arises:</strong> happens only in an unusual but real situation: the owner clears the session while an agent is still running.<br>
+        <strong>What it costs:</strong> a successor may duplicate a live agent.<br>
+        <strong>Design or edge:</strong> edge. Measuring it needs a <code>/clear</code> while a background agent runs, which only the owner can issue.</li>
+      <li><strong>Plans live on one machine.</strong> Because <code>tasks/</code> is untracked, a plan can only be resumed on the computer that holds it. <code>.ai-context/SESSION.md</code> names the host for that reason.<br>
+        <strong>How it arises:</strong> happens in normal use whenever work moves between computers.<br>
+        <strong>What it costs:</strong> a plan that cannot be resumed elsewhere; a purged folder is gone.<br>
+        <strong>Design or edge:</strong> design. Plans stay untracked on purpose.</li>
+      <li><strong>Two sessions can still overwrite each other</strong> on the shared lines of <code>.ai-context/SESSION.md</code>: the written line, the repo lines, the open items and the deadline watch, and any two sessions on the same plan. Different plans write to different rows, which mostly avoids it. Whether the editing tool refuses an edit to a file that changed since it was read is believed but unmeasured.<br>
+        <strong>How it arises:</strong> happens only in an unusual but real situation: two sessions write the same line close together.<br>
+        <strong>What it costs:</strong> one session&rsquo;s line is lost, and the record is stale until the next write.<br>
+        <strong>Design or edge:</strong> edge.</li>
+    </ol>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;Where this is deliberately thin&rdquo; and &ldquo;Model assignments&rdquo;; <code>.ai-context/session-record.md</code>, &ldquo;The two-writer gap, honestly&rdquo; and &ldquo;A <code>/checkpoint</code> mid-slice&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;The owner's gates&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>.ai-context/project.json</code>; <code>.claude/settings.json</code>; <code>tests/test_settings_guard.py</code>; and the repository&rsquo;s top-level README, sections 9 to 11.</p>
+</section>
+
+<section id="glossary">
+  <h2><span class="num">&mdash;</span> Glossary</h2>
+  <div class="h2-rule"></div>
+  <div class="prose">
+    <ul>
+      <li><strong>Adjudication:</strong> the architecture-strategist ruling. It adjudicates each kickoff (its adjudication section says go) and each review&rsquo;s findings, and records trivial resolutions there.</li>
+      <li><strong>Brief:</strong> the written instructions a subagent starts from. It names exactly what to read.</li>
+      <li><strong>Checkpoint:</strong> the <code>/checkpoint</code> command, which writes the session record at one of its six occasions. When a topic ends, <code>/close-plan</code> writes the record instead.</li>
+      <li><strong>Escalation trigger:</strong> one of four unscheduled stops inside a milestone: a change of direction, a critical assumption in analysis work, anything unexpected that is more than trivial, or a decision the owner keeps.</li>
+      <li><strong>Fix round:</strong> a coder pass that addresses review findings; part of the same slice, against the same kickoff.</li>
+      <li><strong>Fix slice:</strong> a slice the strategist proposes under a milestone when its milestone-close review finds something to fix; the owner authorises or defers it.</li>
+      <li><strong>Kickoff:</strong> one slice&rsquo;s contract, written by a planner and adjudicated by the strategist: scope, files, verification and mutations.</li>
+      <li><strong>Main session / subagent:</strong> the conversation the owner has open, versus an agent it starts for one job, which reports once and ends.</li>
+      <li><strong>Milestone:</strong> a group of slices with its own plan, approved by the owner and closed by the owner after a milestone-close review.</li>
+      <li><strong>Milestone-close review:</strong> a fresh reviewer on Opus auditing a milestone&rsquo;s cumulative change against its plan.</li>
+      <li><strong>Mutation:</strong> a deliberate break of a protection, made on a copy, to prove a test notices it.</li>
+      <li><strong>Owner:</strong> the one person who sets direction, approves plans and rules at stops; named in your project&rsquo;s <code>CLAUDE.md</code>.</li>
+      <li><strong>Protected surface:</strong> files a coder may not change without the owner&rsquo;s explicit approval.</li>
+      <li><strong>Root index:</strong> a plan&rsquo;s top document: the milestone list, cross-milestone decisions, deferred work and the Resume section.</li>
+      <li><strong>Session record:</strong> <code>.ai-context/SESSION.md</code> and each plan&rsquo;s Resume section: the one-screen record of what is in flight, and the detail behind each row.</li>
+      <li><strong>Slice:</strong> the unit one coder run completes; a plan&rsquo;s smallest piece.</li>
+      <li><strong>Slice review:</strong> a fresh reviewer auditing one slice&rsquo;s change against its kickoff.</li>
+      <li><strong>The suite:</strong> the automated test suite; the ground truth for every change.</li>
+      <li><strong>Verbatim slice:</strong> a documents-only slice whose plan entry gives exact text and the owner&rsquo;s dated approval; it has no planner and no kickoff.</li>
+    </ul>
+  </div>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/loop.md</code>, &ldquo;The loop&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>CLAUDE.md</code>, &ldquo;Project parameters&rdquo;.</p>
+</section>
+
+<footer>
+  How <code>contraccord</code> works &middot; the development system&rsquo;s page<br>
+  Describes the development agents only, as the files named in each source line stand. Where this page and those files disagree, the files win.
+</footer>
+
+</div>
+</body>
+</html>

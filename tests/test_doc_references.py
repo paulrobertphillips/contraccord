@@ -130,7 +130,7 @@ NAMED_SOURCES = (
     SESSION,
     ".ai-context/ideas/rules.md",
     CLAUDE,
-    "docs/ai-development-system.html",
+    "docs/contraccord.html",
 )
 GLOB_SOURCES = (
     ".ai-context/templates/*.md",
@@ -804,10 +804,10 @@ def test_html_entities_and_tags_are_decoded(tmp_path):
         "<p><code>" + DEV_README + "</code>, &ldquo;Beta &amp; more&rdquo;</p>\n"
         "<p>see <code>docs/gone.md</code> here</p>\n"
     )
-    out = run(tmp_path, {DEV_README: "## Alpha\n", "docs/ai-development-system.html": page})
+    out = run(tmp_path, {DEV_README: "## Alpha\n", "docs/contraccord.html": page})
     assert out == [
-        no_anchor("docs/ai-development-system.html", 1, "Beta & more", DEV_README),
-        no_path("docs/ai-development-system.html", 2, "docs/gone.md"),
+        no_anchor("docs/contraccord.html", 1, "Beta & more", DEV_README),
+        no_path("docs/contraccord.html", 2, "docs/gone.md"),
     ]
 
 
