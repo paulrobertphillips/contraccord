@@ -1,2 +1,367 @@
-# contracord
-For when you can't read every diff your agents write. No agent's word counts as evidence: every new test is shown able to fail, the session that plans cannot write code, and the harness's own rules are guarded by tests. You rule on plans at fixed milestone points. A template to install in your own repository.
+# `contraccord`
+
+For when you can't review every AI-generated diff. `contraccord` coordinates coding agents under human-approved plans: independent reviewers verify changes, safeguards are tested against deliberate violations, and the planning session cannot edit code. You retain control at defined milestones. Repository template; installer planned.
+
+---
+
+## 1. Overview
+
+`contraccord` is a development system for one person who has AI coding agents write the code of a
+long-lived project. It is not a program you run. It is a set of files kept in your repository
+beside your code: written rules, six agent definitions, seven commands, a few small scripts, the
+hooks and permission rules that hold some of the rules mechanically, and tests that check those
+rules stay in place.
+
+Its starting point is that an agent's report is a claim, not evidence. Each change is written by
+one agent and checked by the test suite and by a second agent that did not write it, inside a plan
+you approved. The agent you talk to plans the work and settles disagreements between the others,
+but it cannot edit code and it decides nothing.
+
+**The name.** `contraccord` is a coined name drawing on *contra* (challenge and independent
+scrutiny) and *accord* (agreement and cooperation). Its inspiration began with *Nullius in verba*,
+the Royal Society's motto, roughly "on the word of no one." The idea is **aligned in purpose,
+independent in judgment**: agents cooperate on shared work, but independent checks determine
+whether it is accepted.
+
+**Contents:**  
+[2. The problem](#2-the-problem)  
+[3. How it works](#3-how-it-works)  
+[4. Key features](#4-key-features)  
+[5. Repository structure](#5-repository-structure)  
+[6. Commands](#6-commands)  
+[7. Agents](#7-agents)  
+[8. Tools and settings](#8-tools-and-settings)  
+[9. Requirements](#9-requirements)  
+[10. Adopting it](#10-adopting-it)  
+[11. What it is not](#11-what-it-is-not)  
+[12. What the surveys did not find elsewhere](#12-what-the-surveys-did-not-find-elsewhere)  
+[13. Licence](#13-licence)  
+
+---
+
+## 2. The problem
+
+When agents write most of the code, you can no longer read every change, and an agent saying it
+tested something is not a test. The rules here are written against three ways this goes wrong:
+
+* a test is written that cannot fail, so a broken protection looks proven;
+* the agent that wrote a change is also the one that reports it correct;
+* the agent you talk to starts doing the work itself, so nobody checks that work.
+
+`contraccord` answers each with a rule and, where it can, a mechanism:
+
+* a protection counts as proven only when a deliberate break of it makes a test fail;
+* whoever writes a change does not review it, and the reviewer gets the change, not the author's
+  reasoning;
+* the session that plans cannot edit code, and a hook refuses its edits.
+
+---
+
+## 3. How it works
+
+The rules use a few words of their own. Each is defined here where it first appears.
+
+**You are the owner.** The rules call the person who sets direction, approves plans and rules on
+questions the owner. The agents propose; only you decide.
+
+**The main session is the architecture-strategist.** The session you talk to runs as an agent
+named `architecture-strategist`. It turns your direction into plans, deploys the other agents, and
+settles their disagreements. Inside the repository it may edit only the rules documents and the
+documents your project lists, and a hook enforces that.
+
+**Work is planned at three levels.** A *plan* covers one topic, such as a feature. Its *root index*
+divides it into *milestones*. Each milestone has its own plan, divided into *slices*, each sized
+for one run of a coding agent. Before a slice is coded, a planner agent writes its *kickoff*: the
+files it changes, the checks to run and the result each should give. Plans live in
+`tasks/<topic>/`, a folder git ignores.
+
+The levels set where you are asked: you approve the root index and each milestone's plan, and
+that approval is the go for every slice in the milestone, so you do not approve each change one by
+one. Each slice is sized for one fresh coding agent to finish in one run, and its kickoff is
+written once the slices before it have closed, against the files as they then stand, not against
+the plan's wording.
+
+**You approve at fixed points.** You approve the root index. For each milestone you give
+permission to write its plan, approve that plan, and close the milestone after its final review.
+Between those points the work goes on without you, slice after slice. It stops early only on an
+*escalation*, when one of four named triggers fires. The main session then records where the work
+stands, reports to you and waits for your ruling. The four triggers are:
+
+1. **A change of direction.** Something found in a slice would change a milestone's objective or
+   what counts as done, or the topic's goal, end state or list of milestones.
+2. **An assumption nobody has measured.** An analysis agent or a kickoff cannot go on without
+   assuming something it has not measured, and the result depends on it. You hear of it before
+   anything is built on it.
+3. **Anything unexpected that is more than trivial.** A surprise is *trivial* only when all four of
+   these hold: the main session can resolve it inside the approved plan; no slice's objective,
+   files or what counts as done changes; nothing unmeasured is assumed; and you would not
+   plausibly have ruled differently. The main session resolves a trivial one itself, records it,
+   and lists it for you at the next scheduled stop, the milestone's close. Anything else comes to
+   you.
+4. **A decision you keep.** It changes what your project's `CLAUDE.md` names as live risk; it costs
+   money, creates an account, or needs your credentials or an administrator prompt; it is hard to
+   reverse or faces the public; two principles genuinely conflict; or it changes how the system
+   fundamentally operates.
+
+When in doubt, it comes to you.
+
+**Each slice runs the same way, with a fresh agent at each step:**
+
+```mermaid
+flowchart TD
+    A["the milestone's plan, approved by you"]
+    B["a planner writes the slice's kickoff"]
+    C["the main session checks it and gives the go"]
+    D["a coder writes the code and its tests, runs the checks, commits once"]
+    E["a reviewer audits the commit against the kickoff"]
+    F["the next slice"]
+    A --> B --> C --> D --> E --> F
+```
+
+No agent is resumed or messaged after it reports. A resumed agent carries its whole prior context
+into every call, and how that context is compacted cannot be managed from outside the agent, so the
+only way to control what an agent carries is to deploy a fresh one each time, briefed from the files
+on disk. The suite decides: a failing suite blocks a change, and a test is never
+weakened to let a change pass.
+
+**A protection must be shown able to fail.** A *protection* is a test that guards a rule. A
+*mutation* is a deliberate break of what that test guards, made on a copy of the repository. For
+each protection a slice adds or relies on, the kickoff names one mutation per clause of the rule
+(a rule containing "and" or "or" has at least two clauses). The coder runs each before committing
+and reports which assertion failed and on what value, and the reviewer runs them again.
+
+**Some files are protected.** The agent definitions, the list of commands the main session may run,
+the project settings file, every test whose docstring states an invariant, and the files your
+project adds to the list change only with your explicit approval. For a change to be applied
+exactly as you approved it, you approve the text itself: a coder applies it word for word, and a
+reviewer checks that the commit is that text.
+
+**Where the work stands is written down.** [`SESSION.md`](.ai-context/SESSION.md) says where all
+work stands, in one screen. A hook prints it at the start of every session. `/checkpoint` writes
+it at each point the loop names, and `/resume-plan` checks it against git and the running agents
+after the session is cleared or compacted.
+
+The full loop, step by step, is in [`.ai-context/loop.md`](.ai-context/loop.md).
+
+---
+
+## 4. Key features
+
+* **Roles that do not overlap.** Six agents, each with one job: plan, write a slice's kickoff,
+  code, review, research, and size an idea. See [Agents](#7-agents).
+* **An edit guard on the main session.** A hook refuses the main session's edits to code, tests
+  and scripts inside the repository. Its stated limits are in its docstring; a file written through
+  the shell is one of them.
+* **Fresh agents only.** The one tool that continues a finished agent, `SendMessage`, is denied in
+  the settings, and a test keeps the deny in place.
+* **Independent review.** The reviewer audits the diff against the kickoff and the invariants. It
+  receives the work, not the coder's reasoning, and re-runs the suite and the mutations itself.
+* **One mutation per clause** for every protection a change adds or relies on, run before the
+  commit and again in review.
+* **Tests that guard the rules themselves.** They fail if the deny rules, the approved-tools list,
+  the session settings, the edit guard or the session record drift from what the rules say, or if a
+  rules document cites a file or section that does not exist.
+* **A default-deny tools list.** The main session runs only the commands listed in
+  [`.ai-context/tools/APPROVED.md`](.ai-context/tools/APPROVED.md). It ships empty; each row is
+  your dated approval of one command with one behaviour.
+* **Git guardrails.** The settings deny the plain forms of `git add -A`, `git stash` and
+  `git push`, and every agent definition forbids bulk staging and stashing in every form.
+* **Named escalation triggers** and a written test for "trivial": the work stops for you only on a
+  named trigger, and each trivial ruling is listed for you at the next scheduled stop.
+* **Exact-text approval** for changes to protected files.
+* **A session record with a fixed schema.** At most 40 lines, checked by the suite.
+* **An ideas log.** Each idea is triaged before any plan: worth a plan, worth bundling with others,
+  or recorded with a trigger to revisit it. Rejected ideas stay, with their reason.
+* **A writing standard** for every report: each problem says how it arises, what it costs and
+  whether it changes the design. `/elaborate` explains any item for a reader who has not followed
+  the work.
+* **A cost estimate per plan step,** from the session transcripts, at plan close.
+* **One settings file for your project's values,**
+  [`.ai-context/project.json`](.ai-context/project.json), read through one reader that refuses a
+  broken file.
+
+---
+
+## 5. Repository structure
+
+```
+contraccord/
+  .ai-context/
+    README.md                  entry to the rules: roles, protected files, proving a protection
+    loop.md                    the development loop and your approval points
+    plans.md                   what a plan holds and where its files go
+    routing.md                 how a topic moves from idea to plan, and its records
+    session-record.md          the schema of the session record
+    development-principles.md  three principles, and when a decision goes to you
+    principles.md              your project's principles and decision log (seed)
+    SESSION.md                 where the work stands (seed)
+    open-work.md               work waiting on you or on a trigger (seed)
+    project.json               your project's settings
+    ideas/                     the ideas log and its rules
+    templates/                 templates for plan documents, and the writing standards
+    tools/                     the scripts, and the list the main session may run
+  .claude/
+    agents/                    six agent definitions
+    commands/                  seven commands
+    settings.json              hooks, permissions and environment
+  docs/                        a page explaining the system (placeholder)
+  tests/                       the tests that guard the rules
+  CLAUDE.md                    your project's values (seed)
+  LICENSE
+  README.md
+  pytest.ini
+```
+
+A *seed* is a file that ships with placeholders for your project to fill.
+
+---
+
+## 6. Commands
+
+Each command is a file in [`.claude/commands/`](.claude/commands/). A `<topic>` is the name of a
+plan's folder, `tasks/<topic>/`: lowercase letters and digits, in words joined by hyphens. Every
+command that takes a topic refuses any other form.
+
+| Command | Arguments | What it does |
+|:--|:--|:--|
+| [`/assess-ideas`](.claude/commands/assess-ideas.md) | The ideas, as free text. Empty: it says it is ready and waits. | Triages each idea by the rubric in the ideas rules, sizes it by counting the code files it would touch (four or more sends an impact-analyst), recommends a plan, a bundle or a record, and stops for your decision. When a review of the ideas held as `record` is owed, it runs that first. |
+| [`/decide-direction`](.claude/commands/decide-direction.md) | `<topic>`, required. | For a topic whose assessment is finished and undecided: shows its recommendation, takes your decision, records it as the routing rules define, and names the next command (`/formulate-plan <topic>` for a plan). Your decision is one of three classes. **`plan`**: the idea becomes a topic of its own, and `/formulate-plan <topic>` writes its plan next. **`bundle:<theme>`**: it waits to be done together with other open ideas on the same theme, and becomes a plan only by being assessed again. **`record`**: it is logged in the ideas log with a trigger for when to revisit it, and nothing is built. You can also decline to take it forward (rejected, research or deferred). |
+| [`/formulate-plan`](.claude/commands/formulate-plan.md) | `<topic>`, required, then optional text: your direction, for a topic opened without an assessment, or otherwise your note for the plan. | Writes the topic's root index and nothing else, then stops for your approval or send-back. With no folder for the topic and a direction given, it asks you first, then opens the topic. |
+| [`/resume-plan`](.claude/commands/resume-plan.md) | `<topic>`, optional. Empty: the one active plan; with two or more, it asks which. | After a clear or a compaction: compares the session record with `git log` and the list of agents, marks each recorded agent found or lost, reads only what the plan's position needs, reports in one screen and waits for your go. Deploys no agent. |
+| [`/checkpoint`](.claude/commands/checkpoint.md) | `<topic>` then `<occasion>`, both optional. The occasion is one of `slice close`, `milestone close`, `escalation`, `failed deployment`, `agent deployed` or `on demand`, the default. Empty: the topic this session worked on, `on demand`. | Writes the session record for one plan at one occasion, records the suite count, commits the record, and ends by saying whether it is safe to clear the session. You run it as `on demand`; the main session runs the other occasions where the loop names them. |
+| [`/close-plan`](.claude/commands/close-plan.md) | `<topic>` then `<occasion>`, both required. The occasion is `plan close`, `plan drop` or `plan abandon`. | Ends a topic in the session that received your ruling: the normal close after its last milestone, a drop at a milestone stop, or an abandonment before it is planned. Writes the record, runs the cost summary at a close or a drop, commits and reports. Refuses while an agent this session deployed on the topic is still running. |
+| [`/elaborate`](.claude/commands/elaborate.md) | An item, optional: a file and an item in it, an item id shown in the conversation, or quoted text. Empty: the item in the last report. | Explains one item put to you, such as an escalation or a review finding, for a reader who has not followed the work: the terms it rests on, the reason for the rule and what each option changes. Writes nothing and rules on nothing. |
+
+---
+
+## 7. Agents
+
+Each agent is a file in [`.claude/agents/`](.claude/agents/). The model is the one its definition
+names.
+
+| Agent | Model | What it does |
+|:--|:--|:--|
+| [`architecture-strategist`](.claude/agents/architecture-strategist.md) | `opus` | The main session. Writes the root index and each milestone's plan, deploys the other agents, settles their disagreements and keeps the session record. Decides nothing, edits no code, tests or scripts, and runs only the approved commands. |
+| [`planner`](.claude/agents/planner.md) | `opus` | Writes one slice's kickoff: the files, the gaps between the plan and the code on disk, the checks and the mutations. Writes no code. |
+| [`coder`](.claude/agents/coder.md) | `sonnet` | Carries out one slice against its kickoff, writing the code and its tests together, and runs the named mutations before it commits. |
+| [`reviewer`](.claude/agents/reviewer.md) | `sonnet`, effort medium | Audits one slice's commit against its kickoff, or a milestone's whole diff against its plan, and against the invariants. Gets the work, not the coder's reasoning. |
+| [`research-reviewer`](.claude/agents/research-reviewer.md) | `opus` | Surveys outside sources when a decision needs evidence from beyond the repository. Returns cited findings, never a recommendation to act. |
+| [`impact-analyst`](.claude/agents/impact-analyst.md) | `sonnet`, effort medium | Measures what an idea would touch before any plan is written: files, invariants, protected files, tests and size. Never recommends going ahead. |
+
+A milestone's final review runs on `opus` by an override in its brief.
+
+---
+
+## 8. Tools and settings
+
+The scripts are in [`.ai-context/tools/`](.ai-context/tools/).
+
+| Tool | How it runs | What it does |
+|:--|:--|:--|
+| [Suite runner](.ai-context/tools/run-suite/run_suite.py) | No arguments; it refuses any, with exit code 64. | Runs the whole suite exactly as a plain `python -m pytest` does, so the count it prints is always the whole suite's. |
+| [Cost summary](.ai-context/tools/cost-summary/cost_summary.py) | `summary tasks/<topic>`, or `tally --projects-root <dir> [--rates <file>] <session-id>...` | `summary` estimates the token cost of each step of a plan from the session transcripts on this machine, priced from [`rates.json`](.ai-context/tools/cost-summary/rates.json), and writes `tasks/<topic>/cost-summary.md`. `tally` prints the token totals of the sessions named, as JSON. An estimate at list price, not a bill. |
+| [Edit guard](.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py) | By a hook, before every Edit, Write or NotebookEdit. | Refuses the main session's edits inside the repository to anything but the documents the guard lists and the files and folders `strategist_documents` names in the project settings. Other agents are not affected. |
+| [Session-start printer](.ai-context/tools/session-start/session_start.py) | By a hook, at session start. | Prints the session's id and the host's name, which the main session writes into a plan's session log. |
+| [Project settings reader](.ai-context/tools/project-settings/project_settings.py) | Not run on its own; the guard and the tests load it. | Reads [`.ai-context/project.json`](.ai-context/project.json) and refuses a broken file with a message naming what is wrong. |
+
+**The approved-tools list.** [`APPROVED.md`](.ai-context/tools/APPROVED.md) is the complete list of
+commands the main session may run, and it ships with no rows. The suite runner and the cost summary
+appear below the table as worked examples, not approved, with the steps to make one live: you copy
+its row into the table, write the approver named in the project settings and the date in its last
+cell, and add its rule to the allow list in the harness settings.
+
+**The project settings,** [`.ai-context/project.json`](.ai-context/project.json): `code_dirs`, your
+code folders; `interpreter`, the command that starts your Python; `approver`, the name written in
+an approval; `invariants_heading`, the heading in `CLAUDE.md` that opens your invariants; and
+`strategist_documents`, your own files and folders the main session may edit.
+
+**The harness settings,** [`.claude/settings.json`](.claude/settings.json):
+
+* `agent` runs the main session as the architecture-strategist.
+* A session-start hook, on start-up, clear, compact and resume, prints `SESSION.md` and then the
+  session's id.
+* A hook before every Edit, Write or NotebookEdit runs the edit guard.
+* The deny list holds `SendMessage` and the plain forms of `git add -A`, `git stash` and
+  `git push`. The allow list is empty.
+* The environment turns off telemetry, error reporting, the feedback survey and non-essential model
+  calls.
+
+---
+
+## 9. Requirements
+
+* Claude Code, which loads the agents, commands, hooks and permission rules from `.claude/`.
+* Python 3 with pytest. The tests and the tools use only pytest and the standard library. Used with
+  Python 3.14.
+* git.
+* Windows. It has been used and tested on Windows only; macOS and Linux are untested. The hooks run
+  the interpreter named in `.ai-context/project.json`, which ships with a Windows path.
+
+---
+
+## 10. Adopting it
+
+There is no supported way to adopt it yet. An install command and an update command are planned and
+not yet built. Until they exist, this repository is for reading.
+
+---
+
+## 11. What it is not
+
+* **Not measured against another way of working.** It claims no gain in speed, cost or the time you
+  spend reviewing.
+* **Not for a team.** It is built for one owner, not for a team or an organisation.
+* **Not a proof that you approved something.** The agent that receives your approval writes the
+  record of it, and nothing checks that record against what you said.
+* **Not as broad as others in the field.** It has no review by another vendor's model, no parallel
+  worktrees, no support for other agent hosts, no dashboards or telemetry of agent runs, and no
+  scenario tests for its rules.
+
+---
+
+## 12. What the surveys did not find elsewhere
+
+Before this page was written, three surveys compared the system with what already exists, so that
+its public description would not claim as new something other projects already do. The system's
+`research-reviewer` agent ran them on 2 November 2026, while publishing the system as a template
+was being assessed:
+
+* **The landscape survey** asked what exists near it: about 45 agent workflow collections,
+  agentic development frameworks and published methods, 18 of them read from their own README.
+* **The human-in-the-loop survey** asked where other tools ask a person to approve, and what
+  the research says about whether approvals work: 15 tools and methods, one agent framework and
+  two vendor guides, read mostly at documentation level.
+* **The context survey** asked how other tools decide when to compact or clear a session: the
+  agent host's own documentation, 9 templates, plugins or hook kits, 10 other agentic tools, 2
+  engineering posts and 11 papers or reports.
+
+In the landscape and context surveys each finding was marked verified, if it was seen directly that
+day in a response, a file or a command's output, or read, if it came from documentation or a search
+summary. The human-in-the-loop survey ran nothing outside the repository, so every finding in it is
+read. "Not found" mostly rests on reading other projects' documentation, not running them, and one
+of the closest matches was six weeks old with no stars, so more like it probably exist. The surveys
+are not published. They are agents' reports, and by the system's own starting point an agent's
+report is a claim, not evidence, so each row names the files where you can check the trait for
+yourself.
+
+Each row below is a trait not found among those surveyed. The Survey column names the survey, or the
+surveys, that did not find it.
+
+| What it does | Survey | Where it is |
+|:--|:--|:--|
+| Every protection a change adds is shown able to fail. Each clause gets its own mutation, run before commit, reported with the assertion that failed and on what value, and run again by the reviewer. | The landscape survey | `.ai-context/README.md`, `.ai-context/plans.md`, `.ai-context/templates/kickoff.md` |
+| Tests guard the system's own rules. They fail if the deny rules, the approved-tools list, the session settings or the edit guard drift from what the rules say. | The landscape survey | `tests/test_git_deny_rules.py`, `tests/test_approved_tools.py`, `tests/test_settings_guard.py`, `tests/test_strategist_edit_guard.py` |
+| No agent is ever resumed. The harness denies the one tool that continues a finished agent, and a test keeps that rule in place. | The landscape survey; the context survey | `.claude/settings.json`, `tests/test_subagent_freshness.py` |
+| The session that orchestrates is defined as deciding nothing: it plans and adjudicates, and the owner decides. A hook also refuses its edits to anything but its listed documents. An orchestrator barred from editing was found in a few projects; one also stripped of decisions was not. Measured on Windows only. | The human-in-the-loop survey | `.ai-context/README.md`, `.claude/agents/architecture-strategist.md`, `.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py` |
+| Protected files can be approved word for word. The owner approves the exact text, a coder applies it exactly, and a reviewer checks that the diff is that text. | The human-in-the-loop survey; the landscape survey | `.ai-context/plans.md` |
+| "Trivial" has a written test of four conditions, and every trivial ruling is listed for the owner at the next scheduled stop. | The human-in-the-loop survey | `.ai-context/loop.md` |
+| Plans have three levels, a root index, a milestone plan and a slice kickoff, each written by one role. | The landscape survey | `.ai-context/loop.md`, `.ai-context/templates/index.md`, `.ai-context/templates/plan.md`, `.ai-context/templates/kickoff.md` |
+| Rejected ideas are kept with their reason, in a log with classes and revisit triggers, so they are not proposed again. | The landscape survey | `.ai-context/ideas/rules.md` |
+| Every report follows one writing standard: each problem says how it arises, what it costs, and whether it changes the design. | The landscape survey | `.ai-context/templates/writing.md` |
+| A reset is reconciled, not trusted. On resume, every agent the record names is marked found or lost, and work it had not reported is treated as unverified. Whether it is safe to clear depends on whether an agent is still running. | The context survey | `.claude/commands/resume-plan.md`, `.claude/commands/checkpoint.md` |
+
+---
+
+## 13. Licence
+
+MIT. See [LICENSE](LICENSE).
