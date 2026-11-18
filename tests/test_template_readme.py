@@ -241,12 +241,32 @@ def test_l5_a_link_into_another_files_section_is_named(tmp_path):
     ]
 
 
-@pytest.mark.parametrize("prefix", ROOTS)
+@pytest.mark.parametrize("prefix", (".ai-context/", ".claude/", "docs/", "tests/"))
 def test_c1_a_citation_under_each_root_must_exist(tmp_path, prefix):
     """Breaks if a backticked path under this root is no longer checked, so a rename leaves the
     README citing nothing."""
     root = _tree(tmp_path, _edit("`tests/test_x.py`", f"`{prefix}absent.txt`"))
     assert check(root) == [f"README.md:7: citation {prefix}absent.txt - no such file or directory"]
+
+
+def test_a_code_fence_is_skipped_by_every_rule_but_the_name(tmp_path):
+    """Breaks if anything inside a code fence is read as README structure: a fenced broken link,
+    citation, heading (which would make an anchor outside the fence ambiguous) or table row is an
+    example, not a claim. The name rule is the exception, so the one fenced misspelling must still
+    be reported, on its own line."""
+    fence = (
+        "\n```\n"
+        "[x](docs/nope.md)\n"
+        "`docs/nope.md`\n"
+        "## Overview\n"
+        "| Command | What |\n"
+        "|:--|:--|\n"
+        "| nope | x |\n"
+        "Contraccord\n"
+        "```\n"
+    )
+    root = _tree(tmp_path, CLEAN + fence)
+    assert check(root) == ["README.md:24: name 'Contraccord' - not 'contraccord'"]
 
 
 def test_k1_a_command_file_with_no_row_is_reported(tmp_path):

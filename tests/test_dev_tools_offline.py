@@ -59,19 +59,25 @@ def test_dev_tool_scan_is_not_empty():
     assert DEV_TOOLS != [], DEV_TOOLS
 
 
-def test_the_scan_includes_the_test_files():
-    """Breaks if the files the scan runs over stop including the template's tests, by an empty
-    glob or by a scan list built from the tools alone: the test files would then go unscanned
-    and the cases for them vanish silently."""
-    assert Path(__file__).resolve() in SCANNED, SCANNED
-
-
 @pytest.mark.parametrize("path", SCANNED, ids=lambda p: p.relative_to(REPO).as_posix())
 def test_dev_tool_imports_no_network_module(path):
     """Breaks if a dev tool under .ai-context/tools/ or a test under tests/ imports a network
     module: the template's tools make no network call and its tests run offline."""
     hit = _imported_modules(path) & NETWORK_MODULES
     assert not hit, f"{path.relative_to(REPO)} imports network modules: {hit}"
+
+
+def test_the_scan_includes_the_test_files():
+    """Breaks if the argument values the scan test is actually parametrised over stop including
+    this file and every file the tests/ glob finds: a decorator or a list built from the tools
+    alone would then leave the test files unscanned, and their cases vanish silently. Reads the
+    parametrize mark itself, not the constants that feed it, so no edit to either hides the loss."""
+    marks = [m for m in test_dev_tool_imports_no_network_module.pytestmark
+             if m.name == "parametrize"]
+    assert len(marks) == 1, marks
+    scanned = list(marks[0].args[1])
+    assert Path(__file__).resolve() in scanned, scanned
+    assert set(TEST_FILES) <= set(scanned), scanned
 
 
 @pytest.mark.parametrize("source, expected", [
