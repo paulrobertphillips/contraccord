@@ -1,11 +1,18 @@
-"""Dev tools under .ai-context/tools/ must not import a network module.
+"""Dev tools under .ai-context/tools/ and the template's tests under tests/ must not import a
+network module.
 
-The tools state that they make no network call, and no other check reads this folder: a
-project's own boundary check, where it has one, covers the project's code. A dev tool that
-reached for socket or requests would otherwise go unseen.
+The tools state that they make no network call, and the template promises that every one of its
+tests runs offline. No other check reads either: a project's own boundary check, where it has one,
+covers the project's code. A dev tool or a test that reached for socket or requests would otherwise
+go unseen.
 
 The module list and the import walk are this file's own, so the check runs with no project
 test beside it. A project that keeps a list of its own keeps the two equal itself.
+
+Two known limits. A test that reaches the network without importing a network module, such as a
+subprocess call to curl, is not caught. And in a project that has installed the template, tests/
+also holds the project's own tests, which this scan reads too: a project test that imports a
+network module to mock a client fails here.
 """
 from __future__ import annotations
 
@@ -16,6 +23,8 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 DEV_TOOLS = sorted((REPO / ".ai-context" / "tools").rglob("*.py"))
+TEST_FILES = sorted((REPO / "tests").glob("*.py"))
+SCANNED = DEV_TOOLS + TEST_FILES
 
 NETWORK_MODULES = {
     "urllib.request", "http.client", "smtplib", "socket",
@@ -50,8 +59,30 @@ def test_dev_tool_scan_is_not_empty():
     assert DEV_TOOLS != [], DEV_TOOLS
 
 
-@pytest.mark.parametrize("path", DEV_TOOLS, ids=lambda p: p.name)
+def test_the_scan_includes_the_test_files():
+    """Breaks if the files the scan runs over stop including the template's tests, by an empty
+    glob or by a scan list built from the tools alone: the test files would then go unscanned
+    and the cases for them vanish silently."""
+    assert Path(__file__).resolve() in SCANNED, SCANNED
+
+
+@pytest.mark.parametrize("path", SCANNED, ids=lambda p: p.relative_to(REPO).as_posix())
 def test_dev_tool_imports_no_network_module(path):
-    """Breaks if a dev tool imports a network module outside the classified boundary clients."""
+    """Breaks if a dev tool under .ai-context/tools/ or a test under tests/ imports a network
+    module: the template's tools make no network call and its tests run offline."""
     hit = _imported_modules(path) & NETWORK_MODULES
     assert not hit, f"{path.relative_to(REPO)} imports network modules: {hit}"
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("import socket\n", "socket"),
+    ("import urllib.request\n", "urllib.request"),
+    ("from urllib.request import urlopen\n", "urllib.request"),
+    ("from http import client\n", "http.client"),
+])
+def test_each_import_form_binds_the_network_name(tmp_path, source, expected):
+    """Breaks if the walk stops seeing one import form: every file written that way then passes
+    the scan, as it would if the walk returned an empty set."""
+    path = tmp_path / "planted.py"
+    path.write_text(source, encoding="utf-8")
+    assert _imported_modules(path) & NETWORK_MODULES == {expected}
