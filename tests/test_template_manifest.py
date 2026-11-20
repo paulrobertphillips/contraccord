@@ -1,0 +1,228 @@
+"""The template's manifest: what it lists, how it sorts files, what it marks protected.
+
+Install and update both read `.ai-context/manifest.json` and the class lists in `template.py`.
+A manifest that drifts from the files, a file in two classes, or a protected rule that quietly
+moves each ends in an install that ships the wrong files or an update that overwrites a change
+the owner should have approved. Every synthetic tree is built under `tmp_path`; nothing reads
+the network, git or a subprocess.
+
+This file belongs to the template repository only (its name starts `test_template_`, which the
+not-shipped rule covers): in a project the real-tree tests would compare the project's whole tree
+with an install record and fail on the first run.
+"""
+import hashlib
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / ".ai-context" / "tools" / "template" / "template.py"
+REGENERATE = ".ai-context/tools/template/template.py manifest"
+
+_spec = importlib.util.spec_from_file_location("template_manifest_test_subject", SCRIPT)
+T = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(T)
+
+# The plan's eight seeds, written out so a change to the script's list is seen against them.
+PLAN_SEEDS = {
+    "CLAUDE.md",
+    ".ai-context/project.json",
+    ".ai-context/SESSION.md",
+    ".ai-context/principles.md",
+    ".ai-context/open-work.md",
+    ".ai-context/ideas/log.md",
+    ".ai-context/tools/APPROVED.md",
+    "pytest.ini",
+}
+PLAN_MERGED = {".claude/settings.json", ".gitignore"}
+
+
+def _write(root, rel, data=b"x\n"):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
+def _sha(data):
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
+# ---- the real tree ----------------------------------------------------------
+
+
+def test_the_manifest_matches_the_tree():
+    """Editing a managed file without rebuilding the manifest leaves update comparing a project
+    against checksums of files the template no longer holds; it must fail here, by name."""
+    built = T.build_manifest(REPO)
+    recorded = json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
+    if built == recorded:
+        return
+    built_files, recorded_files = built["files"], recorded["files"]
+    missing = sorted(set(recorded_files) - set(built_files))
+    extra = sorted(set(built_files) - set(recorded_files))
+    changed = sorted(
+        p for p in set(built_files) & set(recorded_files) if built_files[p] != recorded_files[p]
+    )
+    pytest.fail(
+        f"the manifest is stale. Listed but not in the tree: {missing}. In the tree but not "
+        f"listed: {extra}. Changed: {changed}. Version: built {built['version']!r}, recorded "
+        f"{recorded['version']!r}. Rebuild with: python {REGENERATE}"
+    )
+
+
+def test_every_file_is_in_exactly_one_class():
+    """A file in two classes is both copied and left alone: install and update would disagree
+    about it. Each listed literal path must also exist, or a rename leaves a dead rule."""
+    overlaps = {}
+    for rel in T.walk(REPO):
+        classes = T.classes_of(rel)
+        if len(classes) > 1:
+            overlaps[rel] = classes
+    assert not overlaps, f"files in more than one class: {overlaps}"
+    walked = set(T.walk(REPO))
+    named = set(T.SEEDS) | set(T.MERGED) | set(T.NOT_SHIPPED_PATHS) | {T.RECORD}
+    named.add(T.NOT_SHIPPED_FOLDER + "/template.py")
+    absent = sorted(named - walked)
+    assert not absent, f"class rules name files the tree does not hold: {absent}"
+
+
+def test_the_classes_are_the_plans():
+    """A class rule that moves (a seed made managed, a merged file made a seed) changes what
+    install copies and update overwrites without any single file looking wrong."""
+    walked = T.walk(REPO)
+    seeds = {p for p in walked if "seed" in T.classes_of(p)}
+    merged = {p for p in walked if "merged" in T.classes_of(p)}
+    assert seeds == PLAN_SEEDS
+    assert merged == PLAN_MERGED
+    assert T.RECORD == ".ai-context/manifest.json"
+    assert T.NOT_SHIPPED_PATHS == ("README.md", "LICENSE")
+    assert T.NOT_SHIPPED_FOLDER == ".ai-context/tools/template"
+    assert T.NOT_SHIPPED_TEST_PREFIX == "tests/test_template_"
+
+
+def test_the_walk_skips_what_the_gitignore_lists():
+    """The walk's skip lists stand in for the ignore file. If the two differ, the walk lists a
+    file git ignores (or skips one it tracks) and the manifest describes another template."""
+    lines = {
+        line.strip()
+        for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+    walked_side = {d + "/" for d in T.IGNORED_DIRS} | set(T.IGNORED_PATHS)
+    assert lines == walked_side, (
+        f"only in .gitignore: {sorted(lines - walked_side)}; "
+        f"only in the walk's lists: {sorted(walked_side - lines)}"
+    )
+    assert ".claude/settings.local.json" in lines
+
+
+def test_the_version_is_three_numbers():
+    """Update compares versions; a malformed one, or one the manifest does not carry, makes the
+    comparison meaningless."""
+    assert re.fullmatch(r"\d+\.\d+\.\d+", T.VERSION)
+    recorded = json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
+    assert recorded["version"] == T.VERSION
+
+
+# ---- synthetic trees --------------------------------------------------------
+
+PROTECTED_CASES = [
+    (".claude/agents/coder.md", True),
+    (".claude/agents/team/lead.md", True),
+    (".claude/agents/notes.txt", False),
+    (".claude/commands/checkpoint.md", False),
+    (".ai-context/tools/strategist-edit-guard/strategist_edit_guard.py", True),
+    (".ai-context/tools/strategist-edit-guard/data/x.json", True),
+    (".ai-context/tools/run-suite/run_suite.py", False),
+    ("tests/test_x.py", True),
+    ("tests/fixtures/x.json", True),
+    ("docs/tests/x.py", False),
+    ("testsuite/x.py", False),
+    ("README.md", False),
+]
+
+
+@pytest.mark.parametrize(
+    "rel, expected", PROTECTED_CASES, ids=[rel for rel, _ in PROTECTED_CASES]
+)
+def test_is_protected(rel, expected):
+    """Each protected rule (agent definitions, the edit guard, every test) must hold at any
+    depth and only for its own folder: a missed path is replaced without the owner's approval,
+    an extra one stops every update."""
+    assert T.is_protected(rel) is expected
+
+
+def test_crlf_and_lf_give_one_checksum(tmp_path):
+    """A Windows checkout and another checkout of one commit must give one checksum, or the
+    manifest test fails on whichever host did not build it."""
+    crlf = _write(tmp_path, "crlf.txt", b"a\r\nb\r\n")
+    lf = _write(tmp_path, "lf.txt", b"a\nb\n")
+    other = _write(tmp_path, "other.txt", b"a\nc\n")
+    assert T.file_sha256(crlf) == T.file_sha256(lf)
+    assert T.file_sha256(other) != T.file_sha256(lf)
+
+
+def test_the_walk_lists_exactly_the_shipped_tree(tmp_path):
+    """The walk must skip git's folder, the ignored folders at any depth and the ignored paths,
+    and nothing else; otherwise caches or a user's settings reach the manifest."""
+    for rel in (
+        ".git/config",
+        "tasks/x.md",
+        "tests/__pycache__/x.pyc",
+        ".claude/settings.local.json",
+        "a.md",
+        "tests/t.py",
+    ):
+        _write(tmp_path, rel)
+    assert T.walk(tmp_path) == ["a.md", "tests/t.py"]
+
+
+def test_the_manifest_lists_managed_files_only(tmp_path):
+    """Seeds, merged, not shipped and the record must stay out of the manifest, and a managed
+    file must carry its own checksum and protected flag."""
+    data = {
+        "CLAUDE.md": b"seed\n",
+        ".gitignore": b"merged\n",
+        "README.md": b"not shipped\n",
+        ".ai-context/tools/template/template.py": b"not shipped\n",
+        ".ai-context/manifest.json": b"{}\n",
+        ".claude/agents/a.md": b"agent\r\n",
+        "docs/page.html": b"<p>page</p>\n",
+        "tests/test_y.py": b"def test_y(): pass\n",
+    }
+    for rel, content in data.items():
+        _write(tmp_path, rel, content)
+    manifest = T.build_manifest(tmp_path)
+    assert manifest["version"] == T.VERSION
+    assert manifest["files"] == {
+        ".claude/agents/a.md": {"sha256": _sha(data[".claude/agents/a.md"]), "protected": True},
+        "docs/page.html": {"sha256": _sha(data["docs/page.html"]), "protected": False},
+        "tests/test_y.py": {"sha256": _sha(data["tests/test_y.py"]), "protected": True},
+    }
+
+
+def test_the_manifest_command_writes_the_manifest(tmp_path, capsys):
+    """The command is how the record is made; if it builds but does not write, the committed
+    manifest goes stale unnoticed."""
+    _write(tmp_path, "docs/page.html")
+    (tmp_path / ".ai-context").mkdir()
+    assert T.main(["manifest"], root=tmp_path) == 0
+    text = (tmp_path / T.RECORD).read_bytes().decode("utf-8")
+    assert json.loads(text) == T.build_manifest(tmp_path)
+    assert text.endswith("\n")
+    assert "1 managed files" in capsys.readouterr().out
+
+
+def test_the_manifest_command_refuses_an_extra_argument(tmp_path):
+    """An argument the command does not know must stop it before it writes: a mistyped flag
+    must not rewrite a project's install record."""
+    _write(tmp_path, "docs/page.html")
+    (tmp_path / ".ai-context").mkdir()
+    with pytest.raises(SystemExit) as stopped:
+        T.main(["manifest", "x"], root=tmp_path)
+    assert stopped.value.code not in (0, None)
+    assert not (tmp_path / T.RECORD).exists()

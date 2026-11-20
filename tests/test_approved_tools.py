@@ -102,6 +102,7 @@ NAMING_WHITELIST = {
     ".claude/agents/architecture-strategist.md",
     ".ai-context/README.md",
     ".ai-context/tools/APPROVED.md",
+    ".ai-context/tools/template/template.py",
     "tests/test_approved_tools.py",
 }
 # H scans only what is used as part of development, the

@@ -1,0 +1,201 @@
+{
+  "files": {
+    ".ai-context/README.md": {
+      "protected": false,
+      "sha256": "70cfe41233b1da45a286b020950bcc0586e4ddf78ea96bdf3bee78bb76ecec54"
+    },
+    ".ai-context/development-principles.md": {
+      "protected": false,
+      "sha256": "44612f3a534db35b4df30fdbcc84a0e68ec12693bfb09121e172eedf96ef6194"
+    },
+    ".ai-context/ideas/rules.md": {
+      "protected": false,
+      "sha256": "933a04defa9d748fb8a8a790415d397037e483d84c90694dde405d8fcaca6ea5"
+    },
+    ".ai-context/loop.md": {
+      "protected": false,
+      "sha256": "bbac195293952510aceeaaea6ca0c67c9dd139af57c8cbae9d0902dfff0b1230"
+    },
+    ".ai-context/plans.md": {
+      "protected": false,
+      "sha256": "666447271b97a4ad2df13389c17e6aab37fa664de8d8659c2f525984d8a3df3e"
+    },
+    ".ai-context/routing.md": {
+      "protected": false,
+      "sha256": "dfb3ab62729173fc3d379d36c4d9555d3ef86ec0c6a1285631d139a17e846edd"
+    },
+    ".ai-context/session-record.md": {
+      "protected": false,
+      "sha256": "632c9c5697a0487eb7238bfdbd876e2c079ac2d6becbfcdc16dbb7617a9d06bd"
+    },
+    ".ai-context/templates/elaboration.md": {
+      "protected": false,
+      "sha256": "0df4da1d5355e88b2d139a62f995313689ace1fd4fa7b055c4322939fcdb02ab"
+    },
+    ".ai-context/templates/index.md": {
+      "protected": false,
+      "sha256": "55a698f10a834aa712a220a30bcc9506834b08b875e6beed975ffbcaa0db5b45"
+    },
+    ".ai-context/templates/kickoff.md": {
+      "protected": false,
+      "sha256": "d44e15d332917b224a000fdd714ba32ecc5074c394bd955298f18cdda5b067f5"
+    },
+    ".ai-context/templates/plan.md": {
+      "protected": false,
+      "sha256": "ad6d4bd169bbb413fd0bda301ab6d060a001d2580b0e9db345fccc0eeaa8d25e"
+    },
+    ".ai-context/templates/terminology.md": {
+      "protected": false,
+      "sha256": "64ac4549946bb21a1b42dc8d55877bcf3e9657e658f1cc2aebff333d5dd9afd9"
+    },
+    ".ai-context/templates/writing.md": {
+      "protected": false,
+      "sha256": "d79e04ae36119a3a5cf6ad45bfae1a26c03169be8b59e4635d0ad6e6d6aa7131"
+    },
+    ".ai-context/tools/cost-summary/cost_summary.py": {
+      "protected": false,
+      "sha256": "821f227600f3f4b16db85cf4f13d79dd20d5c3930752a2e65f15d5a1d6d3205c"
+    },
+    ".ai-context/tools/cost-summary/rates.json": {
+      "protected": false,
+      "sha256": "9138349c965380dff42d52d5a39c0ae932e6585d524ec9bb81069211deb99f1f"
+    },
+    ".ai-context/tools/project-settings/project_settings.py": {
+      "protected": false,
+      "sha256": "f0f142656499915f1c16f79fcff20b0a0aaf4bb2625e94ca87fd0cd7baa521c2"
+    },
+    ".ai-context/tools/run-suite/run_suite.py": {
+      "protected": false,
+      "sha256": "cad0ea3a63e8fadafa684706691067850419f3ab61d22050a646f43a049e6d48"
+    },
+    ".ai-context/tools/session-start/session_start.py": {
+      "protected": false,
+      "sha256": "080b2b60ecb26d6f1d6bc6539661a13c548bc27e1deed60a120b48d88a759873"
+    },
+    ".ai-context/tools/strategist-edit-guard/strategist_edit_guard.py": {
+      "protected": true,
+      "sha256": "567e401f5b5f0c6ee8a2b6418e8dd06a4d17eeef89d955fe2dc884fc2439196a"
+    },
+    ".claude/agents/architecture-strategist.md": {
+      "protected": true,
+      "sha256": "215c6d3b4f4f6bffb2a20aa160c6207977b47fb9eff43b6884d27b2338ee7fda"
+    },
+    ".claude/agents/coder.md": {
+      "protected": true,
+      "sha256": "93fd68af096dc5e620f9998f941c5f3727284b9a017db09e14728aad23062777"
+    },
+    ".claude/agents/impact-analyst.md": {
+      "protected": true,
+      "sha256": "d52e7539cc6bd46f5c34cbe76777bf92ac398286bc6d4d348c3946aad21ce06f"
+    },
+    ".claude/agents/planner.md": {
+      "protected": true,
+      "sha256": "e7081e53e5dab8010b69494405ecce4dbe2086c512476773c02f711c8451908c"
+    },
+    ".claude/agents/research-reviewer.md": {
+      "protected": true,
+      "sha256": "0ddf5b24396b208587956663c0e93978f4a5cd6f01d8bceb0603a9c52c143f4a"
+    },
+    ".claude/agents/reviewer.md": {
+      "protected": true,
+      "sha256": "6b724619113104e4a49c9b05609bd2a890ffeeb8dee5f18e0bfa905a16461eee"
+    },
+    ".claude/commands/assess-ideas.md": {
+      "protected": false,
+      "sha256": "b8810178d3270c9dd4279abe4cdb3c438742decd4f4e472783635529666937ea"
+    },
+    ".claude/commands/checkpoint.md": {
+      "protected": false,
+      "sha256": "387c0ddbfb119f62d25d3822f04e1987f6b436f6f9021e7bfb74a7dd6b8db284"
+    },
+    ".claude/commands/close-plan.md": {
+      "protected": false,
+      "sha256": "87a72a68729a1d99573f2e3b4f78bdc8bc271d5c8c1495109053c1b7a266ed30"
+    },
+    ".claude/commands/decide-direction.md": {
+      "protected": false,
+      "sha256": "01c33b74638e2abd11535d4ed0643d02683bb960fb89c34f6b91a338600310ff"
+    },
+    ".claude/commands/elaborate.md": {
+      "protected": false,
+      "sha256": "02075dd550ad71c33096edfb368a481cff71a663e15563e5e2c26f77c58864df"
+    },
+    ".claude/commands/formulate-plan.md": {
+      "protected": false,
+      "sha256": "6336fd584c6ee2efc548dc2c797d9b9d3f5f6478a8c61734e5c0cbeec4f3fbdb"
+    },
+    ".claude/commands/resume-plan.md": {
+      "protected": false,
+      "sha256": "f8f192d3d24a1576bfc478a8e728d2927bd387e336bc4be60bd244342e2a99a1"
+    },
+    "docs/contraccord.html": {
+      "protected": false,
+      "sha256": "d3727bcbee15fd14d94bfdf1d3cb6d07de33d06d7e1cdefb338742794c88ffca"
+    },
+    "tests/test_approved_tools.py": {
+      "protected": true,
+      "sha256": "842d5b86993001bbb8d995f80082a6da53a35b6127d5aeec0f5b24e86e195a9d"
+    },
+    "tests/test_cost_state_reader.py": {
+      "protected": true,
+      "sha256": "62209c3902221049f05964705c9e9afce1f2e4a4a168fdc57d3e566d91dd3578"
+    },
+    "tests/test_cost_summary_pricing.py": {
+      "protected": true,
+      "sha256": "49feb0657e57f1b79d4935857fba8277fe9f76a1cc635b177f117617e488b903"
+    },
+    "tests/test_cost_summary_reader.py": {
+      "protected": true,
+      "sha256": "87e641d7529df5c535c6d5e431c88a495432bb8dcc1cc67ff845ea5b81a4bfa8"
+    },
+    "tests/test_cost_summary_report.py": {
+      "protected": true,
+      "sha256": "9cac16b647b0f59fbb23833806964b72b4f84d011fe3d54efb856d6b7f0804c9"
+    },
+    "tests/test_dev_tools_offline.py": {
+      "protected": true,
+      "sha256": "d4275a73f086d64cbd8fded6666323a689a9e119abcccb0f4d6edf0b40220f49"
+    },
+    "tests/test_doc_references.py": {
+      "protected": true,
+      "sha256": "e4d542a0e1ae81bae8cede8691be1f4f418f269065e610ffad4c9fe413e9a55c"
+    },
+    "tests/test_docs_integrity.py": {
+      "protected": true,
+      "sha256": "daabffb61017bf77c4befbb35ea2d23fa3dbd08b15526fd5c16d1ad6b83a0250"
+    },
+    "tests/test_git_deny_rules.py": {
+      "protected": true,
+      "sha256": "5ee5a8d50e38e7423268cd308001f10a5fc6fbd7c46295498836f7f5ce3fc49c"
+    },
+    "tests/test_project_settings.py": {
+      "protected": true,
+      "sha256": "f127e2878b0a5486195509941568b56293252076d38b5189a2f09e774116183b"
+    },
+    "tests/test_run_suite.py": {
+      "protected": true,
+      "sha256": "539718b31bbad2c0a89b054b3e6adc23e1a2bf82eb98366d180b05b7c2def527"
+    },
+    "tests/test_session_record_schema.py": {
+      "protected": true,
+      "sha256": "8cfca183c846e575ba2b4ed67371682f2125d8ad626641554d7a294b48f4ae26"
+    },
+    "tests/test_session_start_hook.py": {
+      "protected": true,
+      "sha256": "f08169ba09d41fb59df5b8672faa2c55f8e839ac4631bf6041fff5ef78c287b3"
+    },
+    "tests/test_settings_guard.py": {
+      "protected": true,
+      "sha256": "9cf6f9825820084634dc7651785322f238bf4cd6e6dd65bd3676e39b7745e0c9"
+    },
+    "tests/test_strategist_edit_guard.py": {
+      "protected": true,
+      "sha256": "6dbbad6f5c1ce78f6627c1f4b9d6ec69e485999855e51a80b1d0f5ea8902af0c"
+    },
+    "tests/test_subagent_freshness.py": {
+      "protected": true,
+      "sha256": "391c358c5f4e5b7b12b71cbb4b685bbd235bbbc5088ea306a2d958ae14a7d3c2"
+    }
+  },
+  "version": "0.1.0"
+}
