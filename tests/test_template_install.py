@@ -62,7 +62,12 @@ def _isolated_git(tmp_path, tmp_path_factory, monkeypatch):
 
 def _git(path, *args):
     return subprocess.run(
-        ["git", "-C", str(path), *args], check=True, capture_output=True, text=True
+        ["git", "-C", str(path), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -440,6 +445,20 @@ def test_a_relative_interpreter_resolves_against_the_target(tmp_path, monkeypatc
     assert not (target / T.MARKER).exists()
 
 
+def test_a_target_folder_with_a_non_ascii_name_installs(tmp_path, capsys):
+    """Breaks if git's output is decoded with the locale code page: git prints the work tree's
+    top folder as UTF-8, so a folder named in letters the code page cannot hold would not equal
+    itself and a correct target would be refused as 'inside the work tree'. The name is Japanese,
+    which the Windows western code page cannot encode."""
+    target = _make_repo(tmp_path, name="日本語")
+    _add_interpreter(target)
+
+    rc = _install(target)
+
+    assert rc == 0, capsys.readouterr().err
+    assert (target / T.MARKER).exists()
+
+
 def test_install_twice_refuses_and_changes_nothing(tmp_path, capsys):
     """Breaks if a second install runs: it could overwrite what the owner edited since the first."""
     target = _make_repo(tmp_path)
@@ -547,8 +566,21 @@ def _unruled_settings_key(tmp_path, monkeypatch):
     return template, _make_repo(tmp_path, {"a.txt": "a"})
 
 
+def _unruled_permissions_key(tmp_path, monkeypatch):
+    template = _template_copy(tmp_path)
+    settings = _template_settings()
+    settings["permissions"]["ask"] = []
+    (template / T.SETTINGS).write_bytes(json.dumps(settings, indent=2).encode("utf-8"))
+    return template, _make_repo(tmp_path, {"a.txt": "a"})
+
+
 REFUSALS = [
     ("template checkout", _committed({T.TEMPLATE_SCRIPT: "x"}), ["is a template checkout"]),
+    (
+        "template checkout holding a marker",
+        _committed({T.TEMPLATE_SCRIPT: "x", T.MARKER: "0.1.0\n"}),
+        ["is a template checkout"],
+    ),
     ("marker only", _committed({T.MARKER: "0.1.0\n"}), ["already installed"]),
     (
         "marker and record",
@@ -565,6 +597,31 @@ REFUSALS = [
     ("hidden untracked", _hidden_untracked, ["has uncommitted changes"]),
     ("stale template", _stale_template, ["does not match its files"]),
     ("template key with no rule", _unruled_settings_key, ["has no merge rule"]),
+    (
+        "template permissions key with no rule",
+        _unruled_permissions_key,
+        ["has no merge rule", "permissions.ask"],
+    ),
+    (
+        "agent not a string",
+        _committed({T.SETTINGS: json.dumps({"agent": 5})}),
+        ["agent must be a string"],
+    ),
+    (
+        "hooks not an object",
+        _committed({T.SETTINGS: json.dumps({"hooks": ["x"]})}),
+        ["hooks must be an object"],
+    ),
+    (
+        "hooks event not a list",
+        _committed({T.SETTINGS: json.dumps({"hooks": {"SessionStart": "x"}})}),
+        ["hooks.SessionStart must be a list"],
+    ),
+    (
+        "deny not a list",
+        _committed({T.SETTINGS: json.dumps({"permissions": {"deny": "x"}})}),
+        ["permissions.deny must be a list"],
+    ),
     (
         "project settings missing a key",
         _committed({T.PROJECT: json.dumps({"code_dirs": ["src"]})}),
@@ -633,20 +690,35 @@ def _broken_project(rel, data):
     return b"{}" if rel == T.PROJECT else data
 
 
+def _settings_as(text):
+    def inject(rel, data):
+        return text.encode("utf-8") if rel == T.SETTINGS else data
+    return inject
+
+
+_LACKING = _settings_as("{}")
+_CONFLICTING = _settings_as(json.dumps({**_template_settings(), "agent": "other"}))
+_MISSHAPEN = _settings_as(json.dumps({**_template_settings(), "agent": 5}))
+
+
 @pytest.mark.parametrize(
-    ("injected", "failing", "interpreter_present"),
+    ("injected", "failing", "interpreter_present", "stem"),
     [
-        (_other_bytes, "_check_files", True),
-        (_skipped, "_check_files", True),
-        (_broken_settings, "_check_settings", True),
-        (_broken_project, "_check_project", True),
-        (None, "_check_interpreter", False),
+        (_other_bytes, "_check_files", True, ""),
+        (_skipped, "_check_files", True, ""),
+        (_broken_settings, "_check_settings", True, ""),
+        (_LACKING, "_check_settings", True, "lacks entries the template requires"),
+        (_CONFLICTING, "_check_settings", True, "conflicts with the template at agent"),
+        (_MISSHAPEN, "_check_settings", True, "agent must be a string"),
+        (_broken_project, "_check_project", True, ""),
+        (None, "_check_interpreter", False, ""),
     ],
-    ids=["file with other bytes", "file skipped", "settings broken", "project broken",
-         "no interpreter"],
+    ids=["file with other bytes", "file skipped", "settings broken",
+         "settings lacking the template's entries", "settings in conflict",
+         "settings of the wrong shape", "project broken", "no interpreter"],
 )
 def test_a_failed_check_leaves_no_marker(
-    tmp_path, monkeypatch, capsys, injected, failing, interpreter_present
+    tmp_path, monkeypatch, capsys, injected, failing, interpreter_present, stem
 ):
     """Breaks if a failed install is marked as done, if a check can be skipped without a case
     noticing (each case fails exactly one check and the other three must return no problem), or
@@ -681,6 +753,7 @@ def test_a_failed_check_leaves_no_marker(
         if name != failing:
             assert results[name] == [], (name, results[name])
     assert results[failing][0] in err
+    assert stem in results[failing][0]
 
     assert _install(target) == 1
     assert "holds an install record but no marker" in capsys.readouterr().err

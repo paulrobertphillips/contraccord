@@ -307,11 +307,14 @@ def _write_file(target, rel, data):
 
 def _git(target, *args):
     # `--no-optional-locks`: a status must not refresh the index, or "nothing written" would be
-    # untrue of the target's own `.git`. No `cwd=`: a missing folder must not raise.
+    # untrue of the target's own `.git`. No `cwd=`: a missing folder must not raise. Git prints
+    # paths as UTF-8; decoding them with the locale code page would make a target folder with a
+    # non-ASCII name compare unequal to its own top folder and be refused falsely.
     return subprocess.run(
         [GIT, "-C", str(target), "--no-optional-locks", *args],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         errors="replace",
     )
 
