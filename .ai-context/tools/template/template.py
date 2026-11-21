@@ -4,11 +4,12 @@ Run from a template checkout (never from a project that installed the template):
 
     python .ai-context/tools/template/template.py manifest
     python .ai-context/tools/template/template.py install <target>
+    python .ai-context/tools/template/template.py update <target> [--approve <path>]...
 
 `manifest` walks the checkout, sorts every file into exactly one class and writes
 `.ai-context/manifest.json`: a version and, for each managed file, its sha256 and whether update
-must stop for the owner's approval before replacing it. Install and update (update is a later
-slice) read that record and the class lists below.
+must stop for the owner's approval before replacing it. Install and update read that record and
+the class lists below.
 
 `install` copies the template into a project once. Every refusal is decided in memory before the
 first byte is written, exits 1 and leaves the target as it was: the target is the template or a
@@ -22,6 +23,30 @@ merged settings and ignore file, and the record (the template's manifest, verbat
 checks (files, settings, project settings, interpreter) and only if all pass writes the marker
 `.ai-context/installed`, last. A failed check exits 3 with no marker; the record is already
 there, so a second install refuses. It never runs a git write and never runs the suite.
+
+`update` brings a project that installed the template up to this copy of it, and finishes an
+install that failed partway. It decides every file before it writes any, so a stop leaves the
+target as it was. Each managed file is compared with the template's new checksum and with the
+checksum the target's record holds: one already the same is left alone, one missing is written,
+one that still matches its record is replaced, and any other is a local edit that stops the run
+and is named. A protected file (an agent definition, the edit guard, a test) is written, created
+or replaced, only when update is re-run with `--approve <path>` for it, named exactly as update
+prints it; until then update prints the exact diff and stops. An approval names a path, not
+content, and one that matches no protected write update would make stops the run. Every stop of
+a run is printed, and nothing is written. It also refuses a missing target folder, a template
+checkout, a marker with no record, a record it cannot read, a stale template manifest, and a
+target whose version is newer than the template's. Writes go in this order, each only when its
+bytes would change something: the managed files, the merged settings, the ignore file, the
+record (the template's manifest, verbatim), and last, after the same four checks install runs,
+the marker. A failed check exits 3 with no marker; a re-run finishes an interrupted update. Seeds,
+`.ai-context/project.json` and `permissions.allow` are never written, and nothing is deleted: a
+path the template no longer manages is listed and left in place.
+
+Limits of update. It cannot tell a folder that never installed the template from a failed install
+with no record, so it needs no git work tree and does not check one. A repair never writes a seed:
+a failed install that lacks one is finished by reverting it with git and installing again. A
+settings entry the template dropped is neither reported nor removed. Settings are re-serialised
+with a two-space indent whenever update adds an entry to them.
 
 The classes (the milestone plan's file classes):
 
@@ -46,6 +71,7 @@ Standard library only.
 """
 import argparse
 import copy
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -350,21 +376,9 @@ def _git_problems(target):
     return []
 
 
-def _prepare(root, target):
-    """Every decision install makes before it writes: (refusal messages, None) or (None, plan)."""
-    if (target / TEMPLATE_SCRIPT).exists():
-        return [f"{target} is a template checkout (it holds {TEMPLATE_SCRIPT})"], None
-    if (target / MARKER).exists():
-        return [f"{target} is already installed (it holds {MARKER})"], None
-    if (target / RECORD).exists():
-        return [
-            f"{target} holds an install record but no marker; repair it with update"
-        ], None
-
-    problems = _git_problems(target)
-    if problems:
-        return problems, None
-
+def _template_state(root):
+    """What install and update both need from the template itself: (refusal messages, None, None)
+    or (None, the template's manifest, the template's settings object)."""
     try:
         recorded = json.loads((root / RECORD).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -373,7 +387,7 @@ def _prepare(root, target):
         return [
             f"the template's manifest does not match its files; rebuild it with "
             f"template.py manifest in {root}"
-        ], None
+        ], None, None
 
     template_settings = json.loads((root / SETTINGS).read_bytes())
     unruled = [key for key in template_settings if key not in MERGE_KEYS]
@@ -383,8 +397,16 @@ def _prepare(root, target):
         if key not in MERGE_PERMISSION_KEYS
     ]
     if unruled:
-        return [f"the template's {SETTINGS} has no merge rule for {', '.join(unruled)}"], None
+        return [
+            f"the template's {SETTINGS} has no merge rule for {', '.join(unruled)}"
+        ], None, None
+    return None, recorded, template_settings
 
+
+def _settings_plan(root, target, template_settings):
+    """The settings merge both commands run: (refusal messages, None) or (None, (the bytes to
+    write or None when the target's settings already hold everything, the template's settings
+    with the target's interpreter, that interpreter))."""
     reader = _reader(root)
     try:
         template_interpreter = reader.load(root / PROJECT).interpreter
@@ -421,7 +443,46 @@ def _prepare(root, target):
         if merged != parsed:
             settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
     else:
-        settings_bytes = (json.dumps(substituted, indent=2) + "\n").encode("utf-8")
+        merged, _ = merge_settings(None, substituted)
+        settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
+    return None, (settings_bytes, substituted, target_interpreter)
+
+
+def _gitignore_bytes(root, target):
+    """The target's ignore file with the template's missing lines appended, as bytes, or None when
+    none is missing."""
+    ignore_path = target / GITIGNORE
+    current = ignore_path.read_bytes().decode("utf-8") if ignore_path.exists() else ""
+    template_ignore = (root / GITIGNORE).read_bytes().decode("utf-8")
+    merged_ignore = merge_gitignore(current, template_ignore)
+    if merged_ignore is None:
+        return None
+    return merged_ignore.encode("utf-8")
+
+
+def _prepare(root, target):
+    """Every decision install makes before it writes: (refusal messages, None) or (None, plan)."""
+    if (target / TEMPLATE_SCRIPT).exists():
+        return [f"{target} is a template checkout (it holds {TEMPLATE_SCRIPT})"], None
+    if (target / MARKER).exists():
+        return [f"{target} is already installed (it holds {MARKER})"], None
+    if (target / RECORD).exists():
+        return [
+            f"{target} holds an install record but no marker; repair it with update"
+        ], None
+
+    problems = _git_problems(target)
+    if problems:
+        return problems, None
+
+    refusals, recorded, template_settings = _template_state(root)
+    if refusals:
+        return refusals, None
+
+    refusals, settings_plan = _settings_plan(root, target, template_settings)
+    if refusals:
+        return refusals, None
+    settings_bytes, substituted, target_interpreter = settings_plan
 
     writes = []
     collisions = []
@@ -445,12 +506,9 @@ def _prepare(root, target):
     if settings_bytes is not None:
         writes.append((SETTINGS, settings_bytes))
 
-    ignore_path = target / GITIGNORE
-    current = ignore_path.read_bytes().decode("utf-8") if ignore_path.exists() else ""
-    template_ignore = (root / GITIGNORE).read_bytes().decode("utf-8")
-    merged_ignore = merge_gitignore(current, template_ignore)
-    if merged_ignore is not None:
-        writes.append((GITIGNORE, merged_ignore.encode("utf-8")))
+    ignore_bytes = _gitignore_bytes(root, target)
+    if ignore_bytes is not None:
+        writes.append((GITIGNORE, ignore_bytes))
 
     writes.append((RECORD, (root / RECORD).read_bytes()))
     return None, {
@@ -548,16 +606,202 @@ def install(root, target):
     return 0
 
 
+# ---- update -----------------------------------------------------------------
+
+
+def _version_tuple(text):
+    return tuple(int(part) for part in text.split("."))
+
+
+def _read_install_record(target):
+    """The target's record as (version tuple, {rel: sha256}); raises on any damage."""
+    data = json.loads((target / RECORD).read_text(encoding="utf-8"))
+    version = _version_tuple(data["version"])
+    files = {rel: entry["sha256"] for rel, entry in data["files"].items()}
+    return version, files
+
+
+def _lf_text(data):
+    # Line endings are normalised the way the checksum does, so a diff shows what changed.
+    return data.replace(b"\r\n", b"\n").decode("utf-8")
+
+
+def _diff_text(rel, current, new):
+    """The unified diff of the target's current text (empty when absent) against the new text."""
+    lines = []
+    for line in difflib.unified_diff(
+        current.splitlines(keepends=True),
+        new.splitlines(keepends=True),
+        fromfile=f"a/{rel}",
+        tofile=f"b/{rel}",
+    ):
+        lines.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
+    return "".join(lines)
+
+
+def _prepare_update(root, target, approvals):
+    """Every decision update makes, and no write: (refusal messages, None) or (None, plan). The
+    plan's `stops` are what stops the run (a local edit, a protected change not approved, an
+    approval that matches nothing); a run with any writes nothing."""
+    if not target.is_dir():
+        return [f"{target} is not a folder"], None
+    if (target / TEMPLATE_SCRIPT).exists():
+        return [f"{target} is a template checkout (it holds {TEMPLATE_SCRIPT})"], None
+    has_record = (target / RECORD).exists()
+    if (target / MARKER).exists() and not has_record:
+        return [f"{target} holds the marker but no install record"], None
+
+    old_version, old = None, {}
+    if has_record:
+        try:
+            old_version, old = _read_install_record(target)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return [f"{target / RECORD} install record cannot be read"], None
+
+    refusals, new, template_settings = _template_state(root)
+    if refusals:
+        return refusals, None
+    if old_version is not None and old_version > _version_tuple(new["version"]):
+        return [
+            f"{target} is at version {'.'.join(map(str, old_version))}, which is newer than the "
+            f"template's {new['version']}"
+        ], None
+
+    refusals, settings_plan = _settings_plan(root, target, template_settings)
+    if refusals:
+        return refusals, None
+    settings_bytes, substituted, interpreter = settings_plan
+
+    stops = []
+    diffs = []
+    writes = []
+    protected_writes = set()
+
+    def queue(rel, entry):
+        if entry["protected"]:
+            protected_writes.add(rel)
+            if rel not in approvals:
+                path = target / rel
+                current = _lf_text(path.read_bytes()) if path.exists() else ""
+                diffs.append(_diff_text(rel, current, _lf_text((root / rel).read_bytes())))
+                stops.append(
+                    f"{rel} is protected and would change; read the diff above, then re-run "
+                    f"with --approve {rel}"
+                )
+                return
+        writes.append((rel, (root / rel).read_bytes()))
+
+    for rel in sorted(new["files"]):
+        entry = new["files"][rel]
+        path = target / rel
+        if path.exists() and not path.is_file():
+            stops.append(f"local edit: {rel} is not a file in the target")
+            continue
+        current = file_sha256(path) if path.exists() else None
+        if current == entry["sha256"]:
+            continue
+        if current is None:
+            queue(rel, entry)
+        elif current == old.get(rel):
+            queue(rel, entry)
+        else:
+            stops.append(f"local edit: {rel} differs from the template's last install")
+
+    for rel in approvals:
+        if rel not in protected_writes:
+            stops.append(
+                f"--approve {rel} matches no protected file update would write; give the path "
+                "exactly as update prints it"
+            )
+
+    managed_count = len(writes)
+    if settings_bytes is not None:
+        writes.append((SETTINGS, settings_bytes))
+    ignore_bytes = _gitignore_bytes(root, target)
+    if ignore_bytes is not None:
+        writes.append((GITIGNORE, ignore_bytes))
+    record_bytes = (root / RECORD).read_bytes()
+    if not has_record or (target / RECORD).read_bytes() != record_bytes:
+        writes.append((RECORD, record_bytes))
+
+    return None, {
+        "stops": stops,
+        "diffs": diffs,
+        "writes": writes,
+        "managed": managed_count,
+        "new": new,
+        "substituted": substituted,
+        "interpreter": interpreter,
+        "dropped": sorted(rel for rel in old if rel not in new["files"]),
+    }
+
+
+def update(root, target, approvals=()):
+    root, target = Path(root), Path(target)
+    refusals, plan = _prepare_update(root, target, list(approvals))
+    if refusals:
+        for message in refusals:
+            print(f"update refused: {message}", file=sys.stderr)
+        return 1
+    if plan["stops"]:
+        for text in plan["diffs"]:
+            sys.stdout.write(text)
+        for message in plan["stops"]:
+            print(f"update stopped: {message}", file=sys.stderr)
+        return 1
+
+    for rel, data in plan["writes"]:
+        _write_file(target, rel, data)
+    for rel in plan["dropped"]:
+        print(f"no longer managed, left in place: {rel}")
+
+    new = plan["new"]
+    problems = []
+    problems += _check_files(root, target, new)
+    problems += _check_settings(root, target, plan["substituted"])
+    problems += _check_project(root, target)
+    problems += _check_interpreter(root, target, plan["interpreter"])
+    if problems:
+        for problem in problems:
+            print(f"update check failed: {problem}", file=sys.stderr)
+        print(
+            f"update incomplete: no marker written; fix the cause and re-run update ({target})",
+            file=sys.stderr,
+        )
+        return 3
+
+    marker = (new["version"] + "\n").encode("utf-8")
+    if not (target / MARKER).exists() or (target / MARKER).read_bytes() != marker:
+        _write_file(target, MARKER, marker)
+    print(
+        f"updated {target} to {new['version']}: {plan['managed']} managed files written, "
+        f"{len(plan['writes']) - plan['managed']} other files written. "
+        f"Next: {plan['interpreter']} -m pytest"
+    )
+    return 0
+
+
 def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(prog="template.py", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("manifest", help="rebuild .ai-context/manifest.json from the tree")
     installer = sub.add_parser("install", help="install the template into a git work tree")
     installer.add_argument("target", help="the project folder, at the top of a clean work tree")
+    updater = sub.add_parser("update", help="bring an installed project up to this template")
+    updater.add_argument("target", help="the project folder that installed the template")
+    updater.add_argument(
+        "--approve",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="approve the change to one protected file, named as update prints it (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "install":
         return install(root, args.target)
+    if args.command == "update":
+        return update(root, args.target, args.approve)
 
     manifest = build_manifest(root)
     target = Path(root) / RECORD
