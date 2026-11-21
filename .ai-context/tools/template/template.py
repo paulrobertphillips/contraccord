@@ -694,6 +694,16 @@ def _prepare_update(root, target, approvals):
     for rel in sorted(new["files"]):
         entry = new["files"][rel]
         path = target / rel
+        # A file where a folder belongs would make the write's mkdir raise after earlier files
+        # were written, so it is decided here, as a local edit, before any write.
+        blocker = next(
+            (p for p in reversed(PurePosixPath(rel).parents[:-1])
+             if (target / p).exists() and not (target / p).is_dir()),
+            None,
+        )
+        if blocker is not None:
+            stops.append(f"local edit: {blocker.as_posix()} is not a folder in the target, so {rel} cannot be written")
+            continue
         if path.exists() and not path.is_file():
             stops.append(f"local edit: {rel} is not a file in the target")
             continue

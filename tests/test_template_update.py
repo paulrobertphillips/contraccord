@@ -27,6 +27,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -314,6 +315,45 @@ def test_a_folder_at_a_managed_path_stops(tmp_path, capsys):
     assert rc == 1, err
     assert LOOP in err
     assert _snapshot(target) == before
+
+
+def test_a_file_at_a_managed_parent_stops(tmp_path, capsys):
+    """Breaks if a file where a managed path's folder belongs is read as "missing, write": the
+    write's mkdir then raises after earlier files were already written, so a stop that must
+    leave the target as it was leaves it half updated, with no record and no marker."""
+    target = _installed(tmp_path)
+    shutil.rmtree(target / "docs")
+    _put(target, "docs", "mine\n")
+    template = _new_template(tmp_path, {LOOP: _appended(LOOP)})
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _update(target, template)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "local edit" in err and SITE in err
+    assert _snapshot(target) == before
+
+
+def test_stops_are_named_in_sorted_order(tmp_path, capsys):
+    """Breaks if the stops follow the template manifest's order rather than sorting: the same
+    update would read differently depending on how the manifest happened to be written."""
+    target = _installed(tmp_path)
+    (target / LOOP).write_bytes(b"mine\n")
+    (target / CODER).write_bytes(b"mine\n")
+    template = _template_copy(tmp_path)
+    record = json.loads((template / T.RECORD).read_text(encoding="utf-8"))
+    record["files"] = dict(reversed(list(record["files"].items())))
+    assert list(record["files"]).index(CODER) < list(record["files"]).index(LOOP)
+    (template / T.RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    capsys.readouterr()
+
+    rc = _update(target, template)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert err.index(LOOP) < err.index(CODER)
 
 
 def _coder_change(tmp_path):
