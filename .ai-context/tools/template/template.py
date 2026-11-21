@@ -5,6 +5,7 @@ Run from a template checkout (never from a project that installed the template):
     python .ai-context/tools/template/template.py manifest
     python .ai-context/tools/template/template.py install <target>
     python .ai-context/tools/template/template.py update <target> [--approve <path>]...
+    python .ai-context/tools/template/template.py uninstall <target> [--apply]
 
 `manifest` walks the checkout, sorts every file into exactly one class and writes
 `.ai-context/manifest.json`: a version and, for each managed file, its sha256 and whether update
@@ -17,12 +18,19 @@ copy of it, already holds the marker, holds an install record but no marker (a f
 repair it with update), is not the top of a git work tree or has uncommitted changes or untracked
 files (so the install can be reverted with git), the template's manifest is stale, the template's
 settings hold a key with no merge rule, a project settings file does not load, the target's
-settings cannot be merged or conflict with the template's, or a managed path already exists with
-different content. It then writes the managed files the target lacks, the seeds it lacks, the
-merged settings and ignore file, and the record (the template's manifest, verbatim), runs four
-checks (files, settings, project settings, interpreter) and only if all pass writes the marker
-`.ai-context/installed`, last. A failed check exits 3 with no marker; the record is already
-there, so a second install refuses. It never runs a git write and never runs the suite.
+settings cannot be merged or conflict with the template's, a managed path already exists with
+different content, or a file or a broken link stands where a folder must go. It then writes the
+managed files the target lacks, the seeds it lacks, the merged settings and ignore file, and the
+record (the template's manifest plus `added`, below), runs four checks (files, settings, project
+settings, interpreter) and only if all pass writes the marker `.ai-context/installed`, last. A
+failed check exits 3 with no marker; the record is already there, so a second install refuses. It
+never runs a git write and never runs the suite.
+
+The record's `added` section says what install put into the project's own files, so that
+uninstall takes back only that: `seeds` (each seed copied, with its checksum), `settings` (`whole`
+when install wrote the file because the project had none; `agent`; the `env` keys, the deny
+entries and the hook groups it appended) and `gitignore` (`whole`, and the lines appended). The
+template's own manifest never has it. Update adds to it and never removes from it.
 
 `update` brings a project that installed the template up to this copy of it, and finishes an
 install that failed partway. It decides every file before it writes any, so a stop leaves the
@@ -37,16 +45,44 @@ a run is printed, and nothing is written. It also refuses a missing target folde
 checkout, a marker with no record, a record it cannot read, a stale template manifest, and a
 target whose version is newer than the template's. Writes go in this order, each only when its
 bytes would change something: the managed files, the merged settings, the ignore file, the
-record (the template's manifest, verbatim), and last, after the same four checks install runs,
-the marker. A failed check exits 3 with no marker; a re-run finishes an interrupted update. Seeds,
-`.ai-context/project.json` and `permissions.allow` are never written, and nothing is deleted: a
-path the template no longer manages is listed and left in place.
+record (the template's manifest plus `added`, the old `added` with this run's additions), and
+last, after the same four checks install runs, the marker. A failed check exits 3 with no marker;
+a re-run finishes an interrupted update. Seeds, `.ai-context/project.json` and
+`permissions.allow` are never written, and nothing is deleted: a path the template no longer
+manages is listed and left in place, and so is a recorded settings entry the template dropped,
+which is named (`no longer in the template, not removed`).
 
 Limits of update. It cannot tell a folder that never installed the template from a failed install
 with no record, so it needs no git work tree and does not check one. A repair never writes a seed:
-a failed install that lacks one is finished by reverting it with git and installing again. A
-settings entry the template dropped is neither reported nor removed. Settings are re-serialised
-with a two-space indent whenever update adds an entry to them.
+a failed install that lacks one is finished by reverting it with git and installing again, and an
+install that failed before its record leaves no `added`, so uninstall later leaves what that
+install added. Settings are re-serialised with a two-space indent whenever update adds an entry
+to them.
+
+`uninstall` takes the template out of a project and nothing else. It reads only the target (any
+template version can uninstall any target) and refuses, before any write, a template checkout, a
+target with no install record, one that is not the top of a clean git work tree (so the uninstall
+can be reverted with git), a record it cannot read (a record with no `added` included), settings
+that do not load or cannot be merged, and an ignore file that is not UTF-8. Without `--apply` it
+prints what it would remove and what it would leave, and writes nothing; with `--apply` it does
+exactly that, and never a git write. A managed file or a seed goes only while its checksum still
+matches the record; a settings entry only while it holds the value the record says install wrote
+(`agent` and each `env` key by value, each deny entry, each hook group as a whole); an ignore line
+by its text, the first line that matches. A container its removals emptied is pruned from the
+settings (`permissions.allow` is never read or written); a settings file or ignore file install
+wrote whole is deleted once nothing install did not write is left in it. The marker, then the
+record, are the last files removed, and then each folder uninstall emptied, deepest first. What
+cannot go is listed with its reason: an edited file, an edited entry, a folder that holds
+something else, and a path an ignore line used to cover (`tasks/`, which holds the session log).
+An uninstall that stopped partway leaves the work tree unclean, so commit the partial result (or
+revert it with git) and run `uninstall --apply` again: every item already gone is skipped.
+
+Limits of uninstall. A settings file laid out other than as `json.dumps(indent=2)` comes back with
+the same entries in that layout, and a project's own empty `env`, `deny` or hook list that install
+filled is removed with its entries. An ignore file that lacked a final newline keeps the one
+install added. A duplicated ignore pattern loses its first line. A file a later template dropped
+is no longer in the record and is left behind, unlisted. An uninstall stopped after the record
+was removed leaves empty folders, which git does not track.
 
 The classes (the milestone plan's file classes):
 
@@ -180,9 +216,12 @@ def is_protected(rel):
     return False
 
 
+def _bytes_sha256(data):
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
 def file_sha256(path):
-    data = Path(path).read_bytes().replace(b"\r\n", b"\n")
-    return hashlib.sha256(data).hexdigest()
+    return _bytes_sha256(Path(path).read_bytes())
 
 
 def build_manifest(root):
@@ -349,7 +388,7 @@ def _same_folder(a, b):
     return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
 
 
-def _git_problems(target):
+def _git_problems(target, action="install"):
     try:
         top = _git(target, "rev-parse", "--show-toplevel")
     except OSError as error:
@@ -359,7 +398,7 @@ def _git_problems(target):
     top_path = top.stdout.strip()
     if not _same_folder(top_path, target):
         return [
-            f"{target} is inside the work tree at {top_path}; install at the work tree's top "
+            f"{target} is inside the work tree at {top_path}; {action} at the work tree's top "
             "folder"
         ]
     status = _git(target, "status", "--porcelain", "--untracked-files=all")
@@ -370,7 +409,7 @@ def _git_problems(target):
         shown = "; ".join(line.strip() for line in lines[:5])
         more = f" (and {len(lines) - 5} more)" if len(lines) > 5 else ""
         return [
-            f"{target} has uncommitted changes or untracked files, so the install could not be "
+            f"{target} has uncommitted changes or untracked files, so the {action} could not be "
             f"reverted with git: {shown}{more}"
         ]
     return []
@@ -403,10 +442,31 @@ def _template_state(root):
     return None, recorded, template_settings
 
 
+def _settings_additions(before, merged):
+    """What the merge added to the target's settings, as the `added.settings` shape. `before` is
+    the parsed target settings, or None when the target had none (the whole file is then the
+    template's). Computed from the two objects, not from the merge, because `merge_settings` only
+    appends: a missing key, the deny entries past the old ones, the groups past the old ones."""
+    base = before if before is not None else {}
+    added = {"whole": before is None, "agent": None, "env": {}, "deny": [], "hooks": {}}
+    if "agent" in merged and "agent" not in base:
+        added["agent"] = merged["agent"]
+    for key, value in merged.get("env", {}).items():
+        if key not in base.get("env", {}):
+            added["env"][key] = value
+    old_deny = len(base.get("permissions", {}).get("deny", []))
+    added["deny"] = list(merged.get("permissions", {}).get("deny", [])[old_deny:])
+    for event, groups in merged.get("hooks", {}).items():
+        new_groups = groups[len(base.get("hooks", {}).get(event, [])):]
+        if new_groups:
+            added["hooks"][event] = copy.deepcopy(new_groups)
+    return added
+
+
 def _settings_plan(root, target, template_settings):
     """The settings merge both commands run: (refusal messages, None) or (None, (the bytes to
     write or None when the target's settings already hold everything, the template's settings
-    with the target's interpreter, that interpreter))."""
+    with the target's interpreter, that interpreter, what the merge adds as `added.settings`))."""
     reader = _reader(root)
     try:
         template_interpreter = reader.load(root / PROJECT).interpreter
@@ -442,22 +502,50 @@ def _settings_plan(root, target, template_settings):
             ], None
         if merged != parsed:
             settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
+        before = parsed
     else:
         merged, _ = merge_settings(None, substituted)
         settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
-    return None, (settings_bytes, substituted, target_interpreter)
+        before = None
+    return None, (
+        settings_bytes,
+        substituted,
+        target_interpreter,
+        _settings_additions(before, merged),
+    )
 
 
-def _gitignore_bytes(root, target):
-    """The target's ignore file with the template's missing lines appended, as bytes, or None when
-    none is missing."""
+def _gitignore_plan(root, target):
+    """The target's ignore file with the template's missing lines appended: (the bytes to write or
+    None when none is missing, what that adds as `added.gitignore`)."""
     ignore_path = target / GITIGNORE
-    current = ignore_path.read_bytes().decode("utf-8") if ignore_path.exists() else ""
+    exists = ignore_path.exists()
+    current = ignore_path.read_bytes().decode("utf-8") if exists else ""
     template_ignore = (root / GITIGNORE).read_bytes().decode("utf-8")
     merged_ignore = merge_gitignore(current, template_ignore)
     if merged_ignore is None:
-        return None
-    return merged_ignore.encode("utf-8")
+        return None, {"whole": False, "lines": []}
+    # The merge only appends, one pattern per line (after a newline it may have added).
+    lines = [line for line in merged_ignore[len(current):].split("\n") if line]
+    return merged_ignore.encode("utf-8"), {"whole": not exists, "lines": lines}
+
+
+def _blocking_ancestor(target, rel):
+    """The outermost ancestor of `rel` (the target's root excluded) that is present and not a
+    folder, or None. `lexists`, so a link whose folder is gone counts as present: `mkdir` under
+    one raises, which is what a write must not run into after earlier writes."""
+    for ancestor in reversed(PurePosixPath(rel).parents[:-1]):
+        path = target / ancestor
+        if os.path.lexists(path) and not path.is_dir():
+            return ancestor
+    return None
+
+
+def _record_bytes(manifest, added):
+    """The target's record: the template's manifest plus `added`, in the `manifest` layout, so a
+    run with nothing to change writes the same bytes again."""
+    record = {**manifest, "added": added}
+    return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
 def _prepare(root, target):
@@ -482,7 +570,7 @@ def _prepare(root, target):
     refusals, settings_plan = _settings_plan(root, target, template_settings)
     if refusals:
         return refusals, None
-    settings_bytes, substituted, target_interpreter = settings_plan
+    settings_bytes, substituted, target_interpreter, settings_added = settings_plan
 
     writes = []
     collisions = []
@@ -498,19 +586,36 @@ def _prepare(root, target):
         ], None
     managed_count = len(writes)
 
+    seeds_added = {}
     for rel in SEEDS:
         if not (target / rel).exists():
-            writes.append((rel, (root / rel).read_bytes()))
+            data = (root / rel).read_bytes()
+            writes.append((rel, data))
+            seeds_added[rel] = _bytes_sha256(data)
     seed_count = len(writes) - managed_count
 
     if settings_bytes is not None:
         writes.append((SETTINGS, settings_bytes))
 
-    ignore_bytes = _gitignore_bytes(root, target)
+    ignore_bytes, ignore_added = _gitignore_plan(root, target)
     if ignore_bytes is not None:
         writes.append((GITIGNORE, ignore_bytes))
 
-    writes.append((RECORD, (root / RECORD).read_bytes()))
+    added = {"seeds": seeds_added, "settings": settings_added, "gitignore": ignore_added}
+    writes.append((RECORD, _record_bytes(recorded, added)))
+
+    # Every path install will write, the marker included, is checked before the first write: a
+    # file where a folder belongs would make `_write_file`'s mkdir raise after earlier writes.
+    blocked = []
+    for rel in [rel for rel, _ in writes] + [MARKER]:
+        blocker = _blocking_ancestor(target, rel)
+        if blocker is not None:
+            blocked.append((rel, blocker))
+    if blocked:
+        return [
+            f"{target}: {blocker.as_posix()} is not a folder, so {rel} cannot be written"
+            for rel, blocker in sorted(blocked)
+        ], None
     return None, {
         "writes": writes,
         "managed": managed_count,
@@ -613,12 +718,119 @@ def _version_tuple(text):
     return tuple(int(part) for part in text.split("."))
 
 
-def _read_install_record(target):
-    """The target's record as (version tuple, {rel: sha256}); raises on any damage."""
+def _empty_added():
+    return {
+        "seeds": {},
+        "settings": {"whole": False, "agent": None, "env": {}, "deny": [], "hooks": {}},
+        "gitignore": {"whole": False, "lines": []},
+    }
+
+
+def _expect(value, kind):
+    if not isinstance(value, kind):
+        raise TypeError(f"expected {kind.__name__}, got {type(value).__name__}")
+    return value
+
+
+def _read_added(data, required):
+    """The record's `added` section, every key checked; raises on any damage. A record without
+    one is the empty section when `required` is False (a record written before `added` existed)
+    and a KeyError when it is True."""
+    if "added" not in data:
+        if not required:
+            return _empty_added()
+        raise KeyError("added")
+    raw = data["added"]
+    seeds = {_expect(rel, str): _expect(sha, str) for rel, sha in raw["seeds"].items()}
+    raw_settings = _expect(raw["settings"], dict)
+    hooks = {}
+    for event, groups in _expect(raw_settings["hooks"], dict).items():
+        hooks[_expect(event, str)] = []
+        for group in _expect(groups, list):
+            _expect(group["matcher"], str)
+            for hook in _expect(group["hooks"], list):
+                _expect(hook["command"], str)
+            hooks[event].append(group)
+    agent = raw_settings["agent"]
+    if agent is not None:
+        _expect(agent, str)
+    raw_ignore = _expect(raw["gitignore"], dict)
+    return {
+        "seeds": seeds,
+        "settings": {
+            "whole": _expect(raw_settings["whole"], bool),
+            "agent": agent,
+            "env": {_expect(k, str): v for k, v in _expect(raw_settings["env"], dict).items()},
+            "deny": [_expect(entry, str) for entry in _expect(raw_settings["deny"], list)],
+            "hooks": hooks,
+        },
+        "gitignore": {
+            "whole": _expect(raw_ignore["whole"], bool),
+            "lines": [_expect(line, str) for line in _expect(raw_ignore["lines"], list)],
+        },
+    }
+
+
+def _read_install_record(target, required_added=False):
+    """The target's record as (version tuple, {rel: sha256}, its `added` section); raises on any
+    damage."""
     data = json.loads((target / RECORD).read_text(encoding="utf-8"))
     version = _version_tuple(data["version"])
     files = {rel: entry["sha256"] for rel, entry in data["files"].items()}
-    return version, files
+    return version, files, _read_added(data, required_added)
+
+
+def _merge_added(old, run):
+    """The old `added` with this run's additions: it adds and never removes, so what an earlier
+    install or update recorded is still there for uninstall. Update never writes a seed."""
+    before, new = old["settings"], run["settings"]
+    env = dict(before["env"])
+    for key, value in new["env"].items():
+        env.setdefault(key, value)
+    deny = list(before["deny"])
+    deny += [entry for entry in new["deny"] if entry not in deny]
+    hooks = {event: list(groups) for event, groups in before["hooks"].items()}
+    for event, groups in new["hooks"].items():
+        have = hooks.setdefault(event, [])
+        have += [group for group in groups if group not in have]
+    lines = list(old["gitignore"]["lines"])
+    lines += [line for line in run["gitignore"]["lines"] if line not in lines]
+    return {
+        "seeds": dict(old["seeds"]),
+        "settings": {
+            "whole": before["whole"] or new["whole"],
+            "agent": before["agent"] if before["agent"] is not None else new["agent"],
+            "env": env,
+            "deny": deny,
+            "hooks": hooks,
+        },
+        "gitignore": {
+            "whole": old["gitignore"]["whole"] or run["gitignore"]["whole"],
+            "lines": lines,
+        },
+    }
+
+
+def _dropped_entries(recorded, substituted):
+    """Each recorded settings entry the template (with the target's interpreter) no longer
+    carries, named as update and uninstall print it. Reported, never removed."""
+    dropped = []
+    if recorded["agent"] is not None and "agent" not in substituted:
+        dropped.append("agent")
+    for key in recorded["env"]:
+        if key not in substituted.get("env", {}):
+            dropped.append(f"env.{key}")
+    for entry in recorded["deny"]:
+        if entry not in substituted.get("permissions", {}).get("deny", []):
+            dropped.append(f"permissions.deny {entry}")
+    for event, groups in recorded["hooks"].items():
+        for group in groups:
+            carried = _commands_present(
+                substituted.get("hooks", {}).get(event, []), group["matcher"]
+            )
+            if any(hook["command"] not in carried for hook in group["hooks"]):
+                dropped.append(f"hooks.{event} {group['matcher']}")
+    return list(dict.fromkeys(dropped))
 
 
 def _lf_text(data):
@@ -651,10 +863,10 @@ def _prepare_update(root, target, approvals):
     if (target / MARKER).exists() and not has_record:
         return [f"{target} holds the marker but no install record"], None
 
-    old_version, old = None, {}
+    old_version, old, old_added = None, {}, _empty_added()
     if has_record:
         try:
-            old_version, old = _read_install_record(target)
+            old_version, old, old_added = _read_install_record(target)
         except (ValueError, KeyError, TypeError, AttributeError):
             return [f"{target / RECORD} install record cannot be read"], None
 
@@ -670,7 +882,7 @@ def _prepare_update(root, target, approvals):
     refusals, settings_plan = _settings_plan(root, target, template_settings)
     if refusals:
         return refusals, None
-    settings_bytes, substituted, interpreter = settings_plan
+    settings_bytes, substituted, interpreter, settings_added = settings_plan
 
     stops = []
     diffs = []
@@ -696,13 +908,12 @@ def _prepare_update(root, target, approvals):
         path = target / rel
         # A file where a folder belongs would make the write's mkdir raise after earlier files
         # were written, so it is decided here, as a local edit, before any write.
-        blocker = next(
-            (p for p in reversed(PurePosixPath(rel).parents[:-1])
-             if (target / p).exists() and not (target / p).is_dir()),
-            None,
-        )
+        blocker = _blocking_ancestor(target, rel)
         if blocker is not None:
-            stops.append(f"local edit: {blocker.as_posix()} is not a folder in the target, so {rel} cannot be written")
+            stops.append(
+                f"local edit: {blocker.as_posix()} is not a folder in the target, so {rel} "
+                "cannot be written"
+            )
             continue
         if path.exists() and not path.is_file():
             stops.append(f"local edit: {rel} is not a file in the target")
@@ -727,10 +938,13 @@ def _prepare_update(root, target, approvals):
     managed_count = len(writes)
     if settings_bytes is not None:
         writes.append((SETTINGS, settings_bytes))
-    ignore_bytes = _gitignore_bytes(root, target)
+    ignore_bytes, ignore_added = _gitignore_plan(root, target)
     if ignore_bytes is not None:
         writes.append((GITIGNORE, ignore_bytes))
-    record_bytes = (root / RECORD).read_bytes()
+    added = _merge_added(
+        old_added, {"settings": settings_added, "gitignore": ignore_added}
+    )
+    record_bytes = _record_bytes(new, added)
     if not has_record or (target / RECORD).read_bytes() != record_bytes:
         writes.append((RECORD, record_bytes))
 
@@ -743,6 +957,7 @@ def _prepare_update(root, target, approvals):
         "substituted": substituted,
         "interpreter": interpreter,
         "dropped": sorted(rel for rel in old if rel not in new["files"]),
+        "dropped_entries": _dropped_entries(added["settings"], substituted),
     }
 
 
@@ -764,6 +979,8 @@ def update(root, target, approvals=()):
         _write_file(target, rel, data)
     for rel in plan["dropped"]:
         print(f"no longer managed, left in place: {rel}")
+    for entry in plan["dropped_entries"]:
+        print(f"no longer in the template, not removed: {SETTINGS} {entry}")
 
     new = plan["new"]
     problems = []
@@ -791,6 +1008,254 @@ def update(root, target, approvals=()):
     return 0
 
 
+# ---- uninstall --------------------------------------------------------------
+
+CHANGED = "changed since install"
+
+
+def _remove_file(target, rel):
+    """The one file-removal path of uninstall."""
+    os.remove(Path(target) / rel)
+
+
+def _remove_folder(target, rel):
+    """The one folder-removal path of uninstall. `rmdir` refuses a folder that holds anything."""
+    os.rmdir(Path(target) / rel)
+
+
+def _hollow(value):
+    """True for an object or list that holds nothing but hollow objects and lists, at any depth:
+    the template's `"allow": []` is why a settings file install wrote whole is not `{}` once its
+    entries are gone."""
+    if isinstance(value, dict):
+        return all(_hollow(item) for item in value.values())
+    if isinstance(value, list):
+        return all(_hollow(item) for item in value)
+    return False
+
+
+def _plan_settings(obj, recorded, lines):
+    """Take out of `obj` (the project's parsed settings, changed in place) each entry the record
+    says install added and the project still holds as written, and prune the containers that
+    emptied. An entry that differs is left and listed. `allow` is never read or written."""
+    agent = recorded["agent"]
+    if agent is not None and obj.get("agent") == agent:
+        del obj["agent"]
+        lines.append(f"remove {SETTINGS} agent")
+    elif agent is not None and "agent" in obj:
+        lines.append(f"leave {SETTINGS} agent: {CHANGED}")
+
+    env = obj.get("env", {})
+    env_removed = False
+    for key, value in recorded["env"].items():
+        if key not in env:
+            continue
+        if env[key] == value:
+            del env[key]
+            env_removed = True
+            lines.append(f"remove {SETTINGS} env.{key}")
+        else:
+            lines.append(f"leave {SETTINGS} env.{key}: {CHANGED}")
+
+    permissions = obj.get("permissions", {})
+    deny = permissions.get("deny", [])
+    deny_removed = False
+    for entry in recorded["deny"]:
+        if entry in deny:
+            deny.remove(entry)
+            deny_removed = True
+            lines.append(f"remove {SETTINGS} permissions.deny {entry}")
+
+    hooks = obj.get("hooks", {})
+    events_removed = []
+    for event, groups in recorded["hooks"].items():
+        have = hooks.get(event, [])
+        for group in groups:
+            name = f"hooks.{event} {group['matcher']}"
+            commands = {hook["command"] for hook in group["hooks"]}
+            if group in have:
+                have.remove(group)
+                events_removed.append(event)
+                lines.append(f"remove {SETTINGS} {name}")
+            elif _commands_present(have, group["matcher"]) & commands:
+                lines.append(f"leave {SETTINGS} {name}: {CHANGED}")
+
+    if env_removed and not env:
+        del obj["env"]
+    events_pruned = False
+    for event in events_removed:
+        if event in hooks and hooks[event] == []:
+            del hooks[event]
+            events_pruned = True
+    if events_pruned and not hooks:
+        del obj["hooks"]
+    deny_pruned = False
+    if deny_removed and deny == []:
+        del permissions["deny"]
+        deny_pruned = True
+    if deny_pruned and not permissions:
+        del obj["permissions"]
+
+
+def _plan_gitignore(text, recorded, lines):
+    """The ignore file's text without the first line that matches each recorded pattern (its own
+    line ending goes with it), and the patterns removed."""
+    parts = text.split("\n")
+    removed = []
+    for pattern in recorded["lines"]:
+        for index, part in enumerate(parts):
+            if part.strip() == pattern:
+                del parts[index]
+                removed.append(pattern)
+                lines.append(f"remove {GITIGNORE} {pattern}")
+                break
+    return "\n".join(parts), removed
+
+
+def _plan_uninstall(target):
+    """Every decision uninstall makes, and no write: (refusal messages, None) or (None, {the item
+    lines to print, the operations to perform in order}). Without `--apply` the plan is printed;
+    with it, the same plan is performed."""
+    if (target / TEMPLATE_SCRIPT).exists():
+        return [f"{target} is a template checkout (it holds {TEMPLATE_SCRIPT})"], None
+    if not (target / RECORD).exists():
+        return [f"{target} has no install record"], None
+    problems = _git_problems(target, "uninstall")
+    if problems:
+        return problems, None
+    try:
+        _, files, added = _read_install_record(target, required_added=True)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return [f"{target / RECORD} install record cannot be read"], None
+
+    settings_path = target / SETTINGS
+    settings = None
+    if settings_path.is_file():
+        try:
+            settings = json.loads(settings_path.read_bytes())
+        except ValueError:
+            settings = None
+        if not isinstance(settings, dict):
+            return [f"{settings_path} is not a JSON object"], None
+        shape = settings_shape_problems(settings)
+        if shape:
+            return [f"{settings_path}: {problem}" for problem in shape], None
+    ignore_path = target / GITIGNORE
+    ignore_text = None
+    if ignore_path.is_file():
+        try:
+            ignore_text = ignore_path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            return [f"{ignore_path} is not UTF-8 text"], None
+
+    lines = []
+    ops = []
+    removed_files = []
+
+    for rel in sorted(files):
+        path = target / rel
+        if not os.path.lexists(path):
+            continue
+        if path.is_file() and file_sha256(path) == files[rel]:
+            lines.append(f"remove {rel}")
+            ops.append(("file", rel))
+            removed_files.append(rel)
+        else:
+            lines.append(f"leave {rel}: {CHANGED}")
+    for rel in sorted(added["seeds"]):
+        path = target / rel
+        if not os.path.lexists(path):
+            continue
+        if path.is_file() and file_sha256(path) == added["seeds"][rel]:
+            lines.append(f"remove {rel}")
+            ops.append(("file", rel))
+            removed_files.append(rel)
+        else:
+            lines.append(f"leave {rel}: {CHANGED}")
+
+    if settings is not None:
+        before = copy.deepcopy(settings)
+        _plan_settings(settings, added["settings"], lines)
+        if added["settings"]["whole"] and _hollow(settings):
+            lines.append(f"remove {SETTINGS}")
+            ops.append(("file", SETTINGS))
+            removed_files.append(SETTINGS)
+        else:
+            if settings != before:
+                data = (json.dumps(settings, indent=2) + "\n").encode("utf-8")
+                ops.append(("write", SETTINGS, data))
+            if added["settings"]["whole"]:
+                lines.append(f"leave {SETTINGS}: holds entries install did not write")
+
+    if ignore_text is not None:
+        new_text, removed_lines = _plan_gitignore(ignore_text, added["gitignore"], lines)
+        if added["gitignore"]["whole"] and not any(part.strip() for part in new_text.split("\n")):
+            lines.append(f"remove {GITIGNORE}")
+            ops.append(("file", GITIGNORE))
+            removed_files.append(GITIGNORE)
+        else:
+            if new_text != ignore_text:
+                ops.append(("write", GITIGNORE, new_text.encode("utf-8")))
+            if added["gitignore"]["whole"]:
+                lines.append(f"leave {GITIGNORE}: holds lines install did not write")
+        for pattern in removed_lines:
+            if os.path.lexists(target / pattern.rstrip("/")):
+                lines.append(f"leave {pattern}: its {GITIGNORE} line was removed")
+
+    # The marker, then the record: the last files to go, so an interrupted run still has the
+    # record to finish from.
+    for rel in (MARKER, RECORD):
+        if os.path.lexists(target / rel):
+            lines.append(f"remove {rel}")
+            ops.append(("file", rel))
+            removed_files.append(rel)
+
+    # A folder goes only when this run emptied it, deepest first.
+    gone = set(removed_files)
+    candidates = {
+        ancestor.as_posix()
+        for rel in removed_files
+        for ancestor in PurePosixPath(rel).parents[:-1]
+    }
+    for folder in sorted(candidates, key=lambda name: (-name.count("/"), name)):
+        if not (target / folder).is_dir():
+            continue
+        kept = [name for name in os.listdir(target / folder) if f"{folder}/{name}" not in gone]
+        if kept:
+            lines.append(f"leave {folder}/: not empty")
+        else:
+            lines.append(f"remove {folder}/")
+            ops.append(("folder", folder))
+            gone.add(folder)
+    return None, {"lines": lines, "ops": ops}
+
+
+def uninstall(target, apply=False):
+    target = Path(target)
+    refusals, plan = _plan_uninstall(target)
+    if refusals:
+        for message in refusals:
+            print(f"uninstall refused: {message}", file=sys.stderr)
+        return 1
+    for line in plan["lines"]:
+        print(line)
+    if not apply:
+        print("nothing written; re-run with --apply to make these changes")
+        return 0
+
+    for op in plan["ops"]:
+        if op[0] == "file":
+            _remove_file(target, op[1])
+        elif op[0] == "write":
+            _write_file(target, op[1], op[2])
+        else:
+            _remove_folder(target, op[1])
+    removed = sum(line.startswith("remove ") for line in plan["lines"])
+    left = sum(line.startswith("leave ") for line in plan["lines"])
+    print(f"uninstalled from {target}: {removed} removed, {left} left. Commit the result.")
+    return 0
+
+
 def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(prog="template.py", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -806,12 +1271,21 @@ def main(argv=None, root=ROOT):
         metavar="PATH",
         help="approve the change to one protected file, named as update prints it (repeatable)",
     )
+    remover = sub.add_parser("uninstall", help="take the template out of an installed project")
+    remover.add_argument("target", help="the project folder, at the top of a clean work tree")
+    remover.add_argument(
+        "--apply",
+        action="store_true",
+        help="make the changes; without it, print what would be removed and left",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "install":
         return install(root, args.target)
     if args.command == "update":
         return update(root, args.target, args.approve)
+    if args.command == "uninstall":
+        return uninstall(args.target, args.apply)
 
     manifest = build_manifest(root)
     target = Path(root) / RECORD

@@ -169,7 +169,9 @@ def test_install_into_an_empty_repository(tmp_path, capsys):
     assert (target / T.GITIGNORE).read_bytes() == (
         b"tasks/\n__pycache__/\n.pytest_cache/\n.venv/\n.claude/settings.local.json\n"
     )
-    assert (target / T.RECORD).read_bytes() == (REPO / T.RECORD).read_bytes()
+    written = json.loads((target / T.RECORD).read_text(encoding="utf-8"))
+    assert written.pop("added")
+    assert written == json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
     assert (target / T.MARKER).read_bytes() == (T.VERSION + "\n").encode("utf-8")
     for rel in ("README.md", "LICENSE", T.TEMPLATE_SCRIPT):
         assert not (target / rel).exists(), rel

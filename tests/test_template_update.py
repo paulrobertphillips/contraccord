@@ -275,7 +275,9 @@ def test_an_unmodified_managed_file_is_replaced(tmp_path, capsys):
 
     assert rc == 0, capsys.readouterr().err
     assert (target / LOOP).read_bytes() == new
-    assert (target / T.RECORD).read_bytes() == (template / T.RECORD).read_bytes()
+    written = json.loads((target / T.RECORD).read_text(encoding="utf-8"))
+    assert written.pop("added")
+    assert written == json.loads((template / T.RECORD).read_text(encoding="utf-8"))
     assert (target / T.MARKER).exists()
 
 
@@ -898,7 +900,9 @@ def test_an_interrupted_update_is_completed_by_a_re_run(tmp_path, monkeypatch, c
     assert rc == 0, capsys.readouterr().err
     assert (target / LOOP).read_bytes() == new_loop
     assert (target / SITE).read_bytes() == new_site
-    assert (target / T.RECORD).read_bytes() == (template / T.RECORD).read_bytes()
+    written = json.loads((target / T.RECORD).read_text(encoding="utf-8"))
+    assert written.pop("added")
+    assert written == json.loads((template / T.RECORD).read_text(encoding="utf-8"))
 
 
 # ---- install edges carried from the install review -------------------------------
