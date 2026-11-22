@@ -78,8 +78,8 @@ An uninstall that stopped partway leaves the work tree unclean, so commit the pa
 revert it with git) and run `uninstall --apply` again: every item already gone is skipped.
 
 Limits of uninstall. A settings file laid out other than as `json.dumps(indent=2)` comes back with
-the same entries in that layout, and a project's own empty `env`, `deny` or hook list that install
-filled is removed with its entries. An ignore file that lacked a final newline keeps the one
+the same entries in the two-space layout, and a project's own empty `env`, `deny` or hook list that
+install filled is removed with its entries. An ignore file that lacked a final newline keeps the one
 install added. A duplicated ignore pattern loses its first line. A file a later template dropped
 is no longer in the record and is left behind, unlisted. An uninstall stopped after the record
 was removed leaves empty folders, which git does not track.
@@ -115,7 +115,7 @@ import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePath, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -1127,6 +1127,11 @@ def _plan_uninstall(target):
         _, files, added = _read_install_record(target, required_added=True)
     except (ValueError, KeyError, TypeError, AttributeError):
         return [f"{target / RECORD} install record cannot be read"], None
+    # A path outside the project would make uninstall delete what the project does not own.
+    for rel in [*files, *added["seeds"]]:
+        pure = PurePath(rel)
+        if pure.anchor or ".." in pure.parts:
+            return [f"{target / RECORD} install record cannot be read"], None
 
     settings_path = target / SETTINGS
     settings = None

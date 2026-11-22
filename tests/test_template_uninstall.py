@@ -976,6 +976,29 @@ def _seeds_a_list(record):
     record["added"]["seeds"] = []
 
 
+def _files_key(rel):
+    def change(record):
+        record["files"][rel] = {"sha256": "0" * 64}
+
+    return change
+
+
+def _seeds_key(rel):
+    def change(record):
+        record["added"]["seeds"][rel] = "0" * 64
+
+    return change
+
+
+def _whole_not_a_bool(record):
+    record["added"]["settings"]["whole"] = "no"
+
+
+def _hook_command_a_list(record):
+    groups = next(iter(record["added"]["settings"]["hooks"].values()))
+    groups[0]["hooks"][0]["command"] = ["not", "a", "string"]
+
+
 @pytest.mark.parametrize(
     ("build", "stem"),
     [
@@ -988,6 +1011,12 @@ def _seeds_a_list(record):
         (_record_edit(_drop_added), "install record cannot be read"),
         (_record_edit(_added_a_list), "install record cannot be read"),
         (_record_edit(_seeds_a_list), "install record cannot be read"),
+        (_record_edit(_files_key("../victim.txt")), "install record cannot be read"),
+        (_record_edit(_files_key("/abs/victim.txt")), "install record cannot be read"),
+        (_record_edit(_seeds_key("../victim.txt")), "install record cannot be read"),
+        (_record_edit(_seeds_key("/abs/victim.txt")), "install record cannot be read"),
+        (_record_edit(_whole_not_a_bool), "install record cannot be read"),
+        (_record_edit(_hook_command_a_list), "install record cannot be read"),
         (_settings_bytes("["), "is not a JSON object"),
         (_settings_bytes('{"env": []}'), "env must be an object"),
         (_ignore_not_utf8, "is not UTF-8 text"),
@@ -1002,6 +1031,12 @@ def _seeds_a_list(record):
         "no added section",
         "added a list",
         "seeds a list",
+        "files key with ..",
+        "files key absolute",
+        "seeds key with ..",
+        "seeds key absolute",
+        "whole not a bool",
+        "hook command a list",
         "settings not an object",
         "settings misshapen",
         "ignore file not UTF-8",
@@ -1021,6 +1056,23 @@ def test_each_refusal_changes_nothing(tmp_path, capsys, build, stem):
     assert rc == 1, err
     assert stem in err, err
     assert _snapshot(target) == before
+
+
+def test_an_ignore_file_with_windows_line_endings_is_cleaned(tmp_path, capsys):
+    """Breaks if an ignore line is matched without its trailing carriage return stripped: an
+    editor or `core.autocrlf` on the owner's platform makes every line end in one, so uninstall
+    would report success and leave every template pattern in the file."""
+    target = _installed_committed(tmp_path)
+    data = b"\r\n".join((target / T.GITIGNORE).read_bytes().splitlines()) + b"\r\n"
+    assert b"\r\n" in data
+    _put(target, T.GITIGNORE, data)
+    _commit_all(target)
+    capsys.readouterr()
+
+    rc = _uninstall(target, apply=True)
+
+    assert rc == 0, capsys.readouterr().err
+    assert not (target / T.GITIGNORE).exists()
 
 
 # ---- a failed install, an interruption, the order ---------------------------------
