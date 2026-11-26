@@ -1,6 +1,6 @@
 # `contraccord`
 
-For when you can't review every AI-generated diff. `contraccord` coordinates coding agents under human-approved plans: independent reviewers verify changes, safeguards are tested against deliberate violations, and the planning session cannot edit code. You retain control at defined milestones. Repository template; installer planned.
+For when you can't review every AI-generated diff. `contraccord` coordinates coding agents under human-approved plans: independent reviewers verify changes, safeguards are tested against deliberate violations, and the planning session cannot edit code. You retain control at defined milestones. Repository template, with install, update and uninstall.
 
 ---
 
@@ -199,23 +199,29 @@ contraccord/
     principles.md              your project's principles and decision log (seed)
     SESSION.md                 where the work stands (seed)
     open-work.md               work waiting on you or on a trigger (seed)
-    project.json               your project's settings
-    ideas/                     the ideas log and its rules
+    project.json               your project's settings (seed)
+    manifest.json              the files install copies, with their checksums and the version
+    ideas/                     the ideas log (seed) and its rules
     templates/                 templates for plan documents, and the writing standards
-    tools/                     the scripts, and the list the main session may run
+    tools/                     the scripts, and the list the main session may run (seed)
+      template/                install, update and uninstall (not installed)
   .claude/
     agents/                    six agent definitions
     commands/                  seven commands
-    settings.json              hooks, permissions and environment
+    settings.json              hooks, permissions and environment (merged)
   docs/                        a page explaining the system
-  tests/                       the tests that guard the rules
+  tests/                       the tests that guard the rules; test_template_*.py are not installed
+  .gitignore                   (merged)
   CLAUDE.md                    your project's values (seed)
-  LICENSE
-  README.md
-  pytest.ini
+  LICENSE                      (not installed)
+  README.md                    this page (not installed)
+  pytest.ini                   (seed)
 ```
 
-A *seed* is a file that ships with placeholders for your project to fill.
+A *seed* ships with placeholders for your project to fill, and install copies it only where your
+project has none. A *merged* file is merged into your own. A file marked *not installed* belongs
+to this repository only. Every other file is *managed*: install copies it and update replaces
+it. [Adopting it](#10-adopting-it) says how each is treated.
 
 ---
 
@@ -266,12 +272,16 @@ The scripts are in [`.ai-context/tools/`](.ai-context/tools/).
 | [Edit guard](.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py) | By a hook, before every Edit, Write or NotebookEdit. | Refuses the main session's edits inside the repository to anything but the documents the guard lists and the files and folders `strategist_documents` names in the project settings. Other agents are not affected. |
 | [Session-start printer](.ai-context/tools/session-start/session_start.py) | By a hook, at session start. | Prints the session's id and the host's name, which the main session writes into a plan's session log. |
 | [Project settings reader](.ai-context/tools/project-settings/project_settings.py) | Not run on its own; the guard and the tests load it. | Reads [`.ai-context/project.json`](.ai-context/project.json) and refuses a broken file with a message naming what is wrong. |
+| [Template script](.ai-context/tools/template/template.py) | `manifest`, `install <project>`, `update <project> [--approve <path>]...` or `uninstall <project> [--apply]`, run by you from a checkout of this repository. Never installed into a project. | Installs the template into a project, updates it, or takes it out. `manifest` rebuilds [the manifest](.ai-context/manifest.json) from the template's files. See [Adopting it](#10-adopting-it). |
 
 **The approved-tools list.** [`APPROVED.md`](.ai-context/tools/APPROVED.md) is the complete list of
 commands the main session may run, and it ships with no rows. The suite runner and the cost summary
 appear below the table as worked examples, not approved, with the steps to make one live: you copy
 its row into the table, write the approver named in the project settings and the date in its last
-cell, and add its rule to the allow list in the harness settings.
+cell, and add its rule to the allow list in the harness settings. The template script is never on
+it. You run install, update and uninstall yourself, because update's approval of a protected file
+is a flag passed by whoever runs it, and a session that could run the script could approve its own
+change.
 
 **The project settings,** [`.ai-context/project.json`](.ai-context/project.json): `code_dirs`, your
 code folders; `interpreter`, the command that starts your Python; `approver`, the name written in
@@ -296,16 +306,125 @@ an approval; `invariants_heading`, the heading in `CLAUDE.md` that opens your in
 * Claude Code, which loads the agents, commands, hooks and permission rules from `.claude/`.
 * Python 3 with pytest. The tests and the tools use only pytest and the standard library. Used with
   Python 3.14.
-* git.
-* Windows. It has been used and tested on Windows only; macOS and Linux are untested. The hooks run
-  the interpreter named in `.ai-context/project.json`, which ships with a Windows path.
+* git. Install and uninstall call it to check that your project is a clean work tree.
+* Windows. The tests and the install, update and uninstall commands have been run on Windows
+  only; macOS and Linux are untested. The hooks run the interpreter named in
+  `.ai-context/project.json`, which ships with a Windows path. [Adopting it](#10-adopting-it)
+  says how to name your own before installing.
 
 ---
 
 ## 10. Adopting it
 
-There is no supported way to adopt it yet. An install command and an update command are planned and
-not yet built. Until they exist, this repository is for reading.
+You adopt it with one script, [`template.py`](.ai-context/tools/template/template.py), run from a
+checkout of this repository against your project's folder. It has four commands: `install`, once;
+`update`, to take a newer version; `uninstall`, to take it out; and `manifest`, which rebuilds the
+template's own file list and is for whoever maintains the template. Run it yourself, from a
+terminal (see [Tools and settings](#8-tools-and-settings) for why no session runs it).
+
+Each command decides everything before it writes anything. Exit code 0 means it finished; 1, that
+it refused or stopped and wrote nothing; 3, that a check after writing failed (install and update
+only).
+
+### What each file becomes
+
+* **Seed:** `CLAUDE.md`, `pytest.ini`, and under `.ai-context/` the files `project.json`,
+  `SESSION.md`, `principles.md`, `open-work.md`, `ideas/log.md` and `tools/APPROVED.md`.
+  Install copies a seed only where your project has none, and update never writes one.
+* **Merged:** [`.claude/settings.json`](.claude/settings.json) and `.gitignore`, merged into your
+  own as described under Install.
+* **Not installed:** this README, the licence, the template script's folder, and the tests named
+  `test_template_*.py`, which check the template itself.
+* **Managed:** every other file. Install copies it and update replaces it. Each is listed with its
+  checksum, and the template's version, in
+  [`.ai-context/manifest.json`](.ai-context/manifest.json).
+
+In your project, install leaves its record at the same path: the template's list plus what install
+added to your own files. Update and uninstall work from that record.
+
+### Before you install
+
+* Your project's folder must be the top of a git work tree with nothing uncommitted and no
+  untracked file, so that git can undo the install. Ignore what should stay untracked, such as
+  `.venv/`, and commit that first.
+* The hooks need an interpreter that exists, and install checks for it before it finishes. The
+  seed names `.venv/Scripts/python.exe`, a Windows path inside your project. To use another,
+  commit your own `.ai-context/project.json` first, with all five settings listed under
+  [Tools and settings](#8-tools-and-settings): install keeps your file and writes its interpreter
+  into the hook commands. A command on your path, such as `python`, works too.
+
+### Install
+
+```
+python <template>/.ai-context/tools/template/template.py install <project>
+```
+
+Install refuses, and writes nothing, when your project is the template itself, already holds the
+marker, holds an install record but no marker (run update instead), is not the top of a clean git
+work tree, holds a managed file with different content (each is named), has settings that conflict
+with the template's (a different `agent`, or an `env` key with a different value; the key is
+named), or has a file where one of install's folders must go.
+
+Otherwise it writes the managed files and seeds your project lacks; merges the settings, adding the
+template's hooks, deny entries and `env` keys where they are missing and `agent` if it is absent,
+and never touching `allow`; appends the `.gitignore` lines you lack; and writes its record. It then
+checks the files, the settings, the project settings and the interpreter. Only if all four pass
+does it write its marker, a file named `installed` in `.ai-context/`, last. If a check fails it
+exits 3 with no marker: fix the cause and run update, which finishes the install.
+
+Install does not run the suite. It prints the command that does; run it, then commit. In a project
+that already had a `CLAUDE.md`, install leaves that file as it was. The rules cite sections of it
+that the seed shows, and filling them in is yours.
+
+### Update
+
+```
+python <template>/.ai-context/tools/template/template.py update <project> [--approve <path>]...
+```
+
+Run it from a newer checkout of the template, after committing your work so that git can undo it.
+For each managed file, update compares your copy with the checksum the record holds. One that is
+unchanged since install is replaced with the new version. One that is missing is written. One you
+have changed is a local edit: update stops, names the file, and writes nothing.
+
+A protected file (an agent definition, the edit guard, or any test) is written, new or changed,
+only with your approval. Update prints the exact diff and stops; you re-run it with
+`--approve <path>` for that file, named as update printed it. An approval that matches no pending
+protected change also stops the run.
+
+Update merges the settings and `.gitignore` again, as install does. It never writes a seed,
+`.ai-context/project.json` or `allow`, and never deletes: a file the template no longer manages,
+and a settings entry install added that the template no longer carries, are listed and left in
+place. It refuses a project whose recorded version is newer than the template's.
+
+### Removing it
+
+```
+python <template>/.ai-context/tools/template/template.py uninstall <project>
+python <template>/.ai-context/tools/template/template.py uninstall <project> --apply
+```
+
+Without `--apply`, uninstall prints each thing it would remove and each it would leave, and writes
+nothing. With `--apply`, it does exactly that.
+
+It takes out only what the record says install and update added, and only while it is as they
+wrote it: a managed file or a seed while its checksum still matches; a settings entry while it
+holds the value written; a `.gitignore` line by its text; a settings file or `.gitignore` that
+install wrote whole, once nothing else is left in it; and a folder, only once uninstall has
+emptied it. The marker and the record go last. Protected files need no approval here: running
+uninstall is the approval. What it leaves, it lists with the reason: a file or a settings entry
+you changed, a folder that holds something else, and a path a removed `.gitignore` line used to
+cover, such as `tasks/`, which holds your plans and the session log.
+
+It refuses, and writes nothing, when your project has no install record, is not the top of a clean
+git work tree, is the template, or has a record, settings or `.gitignore` it cannot read. A record
+that names a path outside your project counts as one it cannot read. Uninstall never commits. If
+it stops partway, commit or revert the partial result, then run `uninstall --apply` again: what is
+already gone is skipped.
+
+Install followed by uninstall, with or without an update between, leaves each project its tests
+build byte-identical to how it was. The script's docstring states the limits, among them that a
+settings file laid out in another way comes back in a two-space layout.
 
 ---
 

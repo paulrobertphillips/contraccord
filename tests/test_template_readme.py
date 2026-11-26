@@ -2,7 +2,7 @@
 
 What breaks if this fails: the README links to a file or a section that is gone, cites a path that
 does not exist, lists a command with no command file or leaves a command file unlisted, names a
-tool script that is not there, or spells the project name any way but `contraccord`. The suite
+tool script that is not there or leaves one unlisted, or spells the project name any way but `contraccord`. The suite
 stayed green through all of these before this file existed. Each failure line names the README
 line, the token and the rule.
 
@@ -21,8 +21,10 @@ The rules, applied in this order by `check`:
   not covered is an error that names it.
 * The command table (a table whose header starts with Command): each row is a linked command whose
   link is its own command file, and the rows match the command files one to one.
-* The tools table (a table whose header starts with Tool): each row links a script under the tools
-  folder, and the table has rows. One direction only: a script with no row is not reported.
+* The tools table (a table whose header starts with Tool): each row links a script under the
+  tools folder in its first cell, and the table has rows. Every `.py` file under the tools
+  folder, at any depth, must be the first-cell link of a row; one linked only elsewhere is
+  reported, in path order.
 * The name: every spelling of it, in any case, in the whole file, must be exactly `contraccord`,
   and the first line must be the title with that name.
 
@@ -41,7 +43,7 @@ REPO = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
 SPAN = re.compile(r"`([^`\n]+)`")
 CMD_CELL = re.compile(r"\[`/([\w-]+)`\]\(([^)]+)\)")
-TOOL_CELL = re.compile(r"\[[^\]]+\]\(\.ai-context/tools/[^)]+\.py\)")
+TOOL_CELL = re.compile(r"\[[^\]]+\]\((\.ai-context/tools/[^)]+\.py)\)")
 NAME = re.compile(r"contr[a\s_-]*c+ord", re.IGNORECASE)
 ROOTS = (".ai-context/", ".claude/", "docs/", "tests/")
 TITLE = "# `contraccord`"
@@ -138,14 +140,23 @@ def check(root: Path) -> list[str]:
             out.append(f"README.md: command /{name} has {names.count(name)} rows")
 
     rows = 0
+    linked: set[str] = set()
     for n, cells in _tables(lines, fenced, "Tool"):
         rows += 1
-        if not TOOL_CELL.fullmatch(cells[0]):
+        m = TOOL_CELL.fullmatch(cells[0])
+        if not m:
             out.append(
                 f"README.md:{n}: tools row {cells[0]} - names no script under .ai-context/tools/"
             )
+            continue
+        linked.add(m.group(1))
     if rows == 0:
         out.append("README.md: the tools table has no rows")
+    for rel in sorted(
+        p.relative_to(root).as_posix() for p in (root / ".ai-context" / "tools").rglob("*.py")
+    ):
+        if rel not in linked:
+            out.append(f"README.md: tool {rel} has a script and no row")
 
     for m in NAME.finditer(text):
         if m.group(0) != "contraccord":
@@ -310,18 +321,83 @@ def test_k5_a_row_that_is_not_a_linked_command_is_reported(tmp_path):
 
 
 def test_t1_a_tools_row_must_name_a_script_under_the_tools_folder(tmp_path):
-    """Breaks if a tools row linking something other than a tool script goes unseen."""
+    """Breaks if a tools row linking something other than a tool script goes unseen; its script is
+    then also reported as unlisted, so both lines are expected."""
     root = _tree(tmp_path, _edit("[t.py](.ai-context/tools/t/t.py)", "[t.py](docs/guide.md)"))
     assert check(root) == [
-        "README.md:15: tools row [t.py](docs/guide.md) - names no script under .ai-context/tools/"
+        "README.md:15: tools row [t.py](docs/guide.md) - names no script under .ai-context/tools/",
+        "README.md: tool .ai-context/tools/t/t.py has a script and no row",
     ]
 
 
 def test_t2_a_tools_table_with_no_rows_is_reported(tmp_path):
     """Breaks if an empty tools table passes, which is what a deleted table or a changed header
-    would look like."""
+    would look like; its script is then also reported as unlisted, so both lines are expected."""
     root = _tree(tmp_path, _edit("| [t.py](.ai-context/tools/t/t.py) | first |\n", ""))
-    assert check(root) == ["README.md: the tools table has no rows"]
+    assert check(root) == [
+        "README.md: the tools table has no rows",
+        "README.md: tool .ai-context/tools/t/t.py has a script and no row",
+    ]
+
+
+def _unlisted(rel: str) -> str:
+    return f"README.md: tool {rel} has a script and no row"
+
+
+@pytest.mark.parametrize(
+    "rel",
+    (
+        pytest.param(".ai-context/tools/u/u.py", id="one folder down"),
+        pytest.param(".ai-context/tools/x.py", id="at the tools root"),
+        pytest.param(".ai-context/tools/a/b/c.py", id="two folders down"),
+    ),
+)
+def test_r1_a_script_with_no_row_is_reported(tmp_path, rel):
+    """Breaks if a script the README never lists goes unseen at any depth."""
+    assert check(_tree(tmp_path, extra=(rel,))) == [_unlisted(rel)]
+
+
+def test_r2_a_file_that_is_not_a_script_needs_no_row(tmp_path):
+    """Breaks if a data file or the approved list is demanded as a row."""
+    root = _tree(
+        tmp_path, extra=(".ai-context/tools/t/rates.json", ".ai-context/tools/APPROVED.md")
+    )
+    assert check(root) == []
+
+
+def test_r3_a_script_linked_only_in_prose_is_reported(tmp_path):
+    """Breaks if any link anywhere counts as a row."""
+    root = _tree(
+        tmp_path,
+        _edit("It cites", "See [u](.ai-context/tools/u/u.py).\n\nIt cites"),
+        extra=(".ai-context/tools/u/u.py",),
+    )
+    assert check(root) == [_unlisted(".ai-context/tools/u/u.py")]
+
+
+def test_r4_a_script_of_the_same_name_elsewhere_is_reported(tmp_path):
+    """Breaks if scripts are matched by file name, not path."""
+    root = _tree(tmp_path, extra=(".ai-context/tools/v/t.py",))
+    assert check(root) == [_unlisted(".ai-context/tools/v/t.py")]
+
+
+def test_r5_a_script_linked_outside_the_first_cell_is_reported(tmp_path):
+    """Breaks if a link in a later cell counts as the row."""
+    row = "| [g](docs/guide.md) | [u](.ai-context/tools/u/u.py) |\n"
+    root = _tree(tmp_path, CLEAN + row, extra=(".ai-context/tools/u/u.py",))
+    assert check(root) == [
+        "README.md:16: tools row [g](docs/guide.md) - names no script under .ai-context/tools/",
+        _unlisted(".ai-context/tools/u/u.py"),
+    ]
+
+
+def test_r6_unlisted_scripts_are_reported_in_path_order(tmp_path):
+    """Breaks if the report's order depends on the file system."""
+    root = _tree(tmp_path, extra=(".ai-context/tools/x.py", ".ai-context/tools/a/b/c.py"))
+    assert check(root) == [
+        _unlisted(".ai-context/tools/a/b/c.py"),
+        _unlisted(".ai-context/tools/x.py"),
+    ]
 
 
 def test_n1_the_name_in_another_case_is_reported(tmp_path):

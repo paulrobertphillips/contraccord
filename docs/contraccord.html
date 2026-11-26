@@ -181,7 +181,7 @@ footer{
   <div class="meta-strip">
     <span><b>Rule</b> where this page and the files disagree, the files win</span>
     <span><b>Covers</b> the development agents only</span>
-    <span><b>Adopting it</b> no install or update command exists yet</span>
+    <span><b>Adopting it</b> one script installs, updates and uninstalls it; tested on Windows only</span>
   </div>
 </header>
 
@@ -214,7 +214,9 @@ footer{
       <li><strong><code>.ai-context/project.json</code></strong>: the settings the scripts and tests read: <code>code_dirs</code>, <code>interpreter</code>, <code>approver</code>, <code>invariants_heading</code> and <code>strategist_documents</code>.</li>
       <li><strong><code>.ai-context/principles.md</code></strong>: your project&rsquo;s own principles and decision log, empty to begin with.</li>
       <li><strong><code>.ai-context/SESSION.md</code></strong>, <strong><code>.ai-context/open-work.md</code></strong> and the ideas log under <code>.ai-context/ideas/</code>: the records the loop keeps, seeded empty.</li>
+      <li><strong><code>.ai-context/tools/APPROVED.md</code></strong> and <strong><code>pytest.ini</code></strong>: the main session&rsquo;s approved-tools list, which ships with no rows, and the test runner&rsquo;s settings.</li>
     </ul>
+    <p>Install copies each of these only where your project has none, and update never writes one, so what you fill in stays yours. The harness settings and <code>.gitignore</code> are merged into your own instead of replacing them.</p>
   </div>
   <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;The contract's files&rdquo;; <code>CLAUDE.md</code>, &ldquo;Project parameters&rdquo; and &ldquo;This project's protected files&rdquo;; <code>.ai-context/project.json</code>; <code>.ai-context/principles.md</code>, &ldquo;The principles&rdquo; and &ldquo;Decision log&rdquo;.</p>
 </section>
@@ -569,10 +571,10 @@ footer{
         <strong>How it arises:</strong> happens in normal use for anyone not on Windows.<br>
         <strong>What it costs:</strong> the hooks, the edit guard among them, may not start until the interpreter is changed; what the harness then does is not measured here.<br>
         <strong>Design or edge:</strong> edge. The interpreter is one setting, and the two hook commands in <code>.claude/settings.json</code> are written out to match it; tests fail until they do.</li>
-      <li><strong>There is no install or update command yet.</strong> Both are planned and not built, so the repository is for reading.<br>
-        <strong>How it arises:</strong> happens in normal use, for anyone who wants to adopt it today.<br>
-        <strong>What it costs:</strong> adopting it means copying and filling the files by hand, with no way to take later changes.<br>
-        <strong>Design or edge:</strong> edge; a missing tool, not a change to the rules.</li>
+      <li><strong>Install stops short when the hooks&rsquo; interpreter is not there yet.</strong> The seed settings name <code>.venv/Scripts/python.exe</code>, and install&rsquo;s last check will not finish while that file, or the interpreter a project&rsquo;s own settings name, cannot be found. By then it has written the files, so it exits with no marker, and update finishes the install once the interpreter exists.<br>
+        <strong>How it arises:</strong> happens in normal use: an install into a project with no interpreter at that path and no project settings of its own.<br>
+        <strong>What it costs:</strong> a second run, and until then a project holding the template&rsquo;s files and no marker, which git can revert.<br>
+        <strong>Design or edge:</strong> edge. Withholding the marker is deliberate: a hook that cannot start may let an edit through, and what the harness does then is not measured.</li>
       <li><strong>Agent performance is not measured.</strong> Cost is estimated per plan; how often each agent catches or misses a defect is not counted, and how the Sonnet reviewer compares with Opus is not measured. The milestone-close review on Opus is the check on that.<br>
         <strong>How it arises:</strong> happens in normal use.<br>
         <strong>What it costs:</strong> a weaker review can still read as approval, and the loop cannot yet be shown to be worth keeping.<br>
@@ -595,7 +597,7 @@ footer{
         <strong>Design or edge:</strong> edge.</li>
     </ol>
   </div>
-  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;Where this is deliberately thin&rdquo; and &ldquo;Model assignments&rdquo;; <code>.ai-context/session-record.md</code>, &ldquo;The two-writer gap, honestly&rdquo; and &ldquo;A <code>/checkpoint</code> mid-slice&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;The owner's gates&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>.ai-context/project.json</code>; <code>.claude/settings.json</code>; <code>tests/test_settings_guard.py</code>; and the repository&rsquo;s top-level README, sections 9 to 11.</p>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;Where this is deliberately thin&rdquo; and &ldquo;Model assignments&rdquo;; <code>.ai-context/session-record.md</code>, &ldquo;The two-writer gap, honestly&rdquo; and &ldquo;A <code>/checkpoint</code> mid-slice&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;The owner's gates&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>.ai-context/project.json</code>; <code>.claude/settings.json</code>; <code>tests/test_settings_guard.py</code>; the repository&rsquo;s top-level README, sections 9 to 11; and the template script&rsquo;s docstring (the script is not installed in a project).</p>
 </section>
 
 <section id="glossary">
