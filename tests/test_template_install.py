@@ -179,6 +179,31 @@ def test_install_into_an_empty_repository(tmp_path, capsys):
     assert f"{PY} -m pytest" in out.out
 
 
+def test_an_installed_project_passes_the_approved_tools_naming_test(tmp_path, capsys):
+    """Breaks if a fresh install's own suite fails test H. Install records each seed it copied,
+    and `APPROVED.md` is a seed (D3), so every project that had no approved-tools list of its own
+    holds a record that names it. Without `.ai-context/manifest.json` on H's whitelist that
+    project's first run fails, and the adopter is tempted to edit the record, which blinds
+    update's local-edit stop. The check runs on the installed copy, which is what the adopter's
+    suite runs, and it is not put in `sys.modules`: a second `test_approved_tools` would shadow
+    the template's own. The cost of the entry is that H no longer reads the record; nothing but
+    the seeds writes the list's name there."""
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+
+    rc = _install(target)
+
+    assert rc == 0, capsys.readouterr().err
+    record = json.loads((target / T.RECORD).read_text(encoding="utf-8"))
+    assert ".ai-context/tools/APPROVED.md" in record["added"]["seeds"]
+    spec = importlib.util.spec_from_file_location(
+        "installed_test_approved_tools", target / "tests" / "test_approved_tools.py"
+    )
+    installed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installed)
+    assert installed.reference_errors(target) == []
+
+
 EXISTING_SETTINGS = {
     "env": {"MY_KEY": "1"},
     "hooks": {

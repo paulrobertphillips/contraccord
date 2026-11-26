@@ -7,7 +7,7 @@ nothing unless the harness agrees with it, so this module holds both
 directions: every row has an identical allow rule in `.claude/settings.json`
 `permissions.allow` (C1, C2), and every allow entry that grants a shell tool
 (Bash, PowerShell, any case) is verbatim some row's rule (S). It also keeps the
-file's name out of every instruction file but five, so
+file's name out of every instruction file but six, so
 the list is not turned into a document that agents learn to edit.
 
 S is default-deny and judges nothing by shape. The first design blocklisted
@@ -101,6 +101,7 @@ SHELL_TOOLS = {"bash", "powershell"}   # this host is Windows
 NAMING_WHITELIST = {
     ".claude/agents/architecture-strategist.md",
     ".ai-context/README.md",
+    ".ai-context/manifest.json",
     ".ai-context/tools/APPROVED.md",
     ".ai-context/tools/template/template.py",
     "tests/test_approved_tools.py",
@@ -675,7 +676,7 @@ def test_ordinary_default_mode_is_accepted():
 
 def test_approved_list_is_named_only_by_whitelisted_files():
     """H. Breaks if this fails: an instruction file (.claude/, .ai-context/,
-    CLAUDE.md) outside the five places names the list, so agents learn of it
+    CLAUDE.md) outside the six places names the list, so agents learn of it
     from briefs and prompts and the path to editing it widens. docs/, code and
     tests are outside the scope by the owner's direction. Widening the
     whitelist is the owner's call, not a test edit."""

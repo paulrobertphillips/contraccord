@@ -134,7 +134,7 @@
     },
     "tests/test_approved_tools.py": {
       "protected": true,
-      "sha256": "842d5b86993001bbb8d995f80082a6da53a35b6127d5aeec0f5b24e86e195a9d"
+      "sha256": "9d9092b5598fd663fc33535f7761279e2e178521a2088ffff2302161351c22ec"
     },
     "tests/test_cost_state_reader.py": {
       "protected": true,

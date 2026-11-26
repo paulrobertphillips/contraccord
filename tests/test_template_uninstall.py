@@ -534,6 +534,63 @@ def test_update_reports_a_recorded_entry_the_template_dropped(tmp_path, capsys, 
         assert "PreToolUse" in recorded["hooks"]
 
 
+def test_update_does_not_report_an_agent_install_did_not_add(tmp_path, capsys):
+    """Breaks if update reports the dropped `agent` of a project that already had its own: the
+    report needs both that install recorded the agent and that the template dropped it, and a
+    report of something install never added sends the owner after an entry that is theirs."""
+    target = _make_repo(tmp_path, {T.SETTINGS: _dump({"agent": "architecture-strategist"})})
+    _add_interpreter(target)
+    assert _install(target) == 0
+    assert _record(target)["added"]["settings"]["agent"] is None
+    template = _new_template(tmp_path, {T.SETTINGS: _settings_with(_drop_agent)})
+    capsys.readouterr()
+
+    rc = _update(target, template)
+
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    assert [line for line in out.out.splitlines() if line.startswith(REPORT)] == []
+
+
+def _delete_deny_entry(target):
+    _settings_edit(target, lambda obj: obj["permissions"]["deny"].remove("SendMessage"))
+
+
+def _delete_ignore_line(target):
+    path = target / T.GITIGNORE
+    lines = path.read_text(encoding="utf-8").splitlines()
+    lines.remove("tasks/")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def _delete_hook_group(target):
+    _settings_edit(target, lambda obj: obj["hooks"].pop("PreToolUse"))
+
+
+@pytest.mark.parametrize(
+    "delete",
+    [_delete_deny_entry, _delete_ignore_line, _delete_hook_group],
+    ids=["deny entry", "ignore line", "hook group"],
+)
+def test_update_records_a_re_added_entry_once(tmp_path, capsys, delete):
+    """Breaks if update records an entry it put back a second time: uninstall would then remove a
+    second copy, which the project owns. Install recorded it once, the project deleted it, update
+    wrote it again, and the record must still hold one."""
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+    assert _install(target) == 0
+    delete(target)
+    capsys.readouterr()
+
+    rc = _update(target, REPO)
+
+    assert rc == 0, capsys.readouterr().err
+    added = _record(target)["added"]
+    assert added["settings"]["deny"].count("SendMessage") == 1
+    assert added["gitignore"]["lines"].count("tasks/") == 1
+    assert len(added["settings"]["hooks"]["PreToolUse"]) == 1
+
+
 def test_update_reads_a_record_without_an_added_section_as_empty(tmp_path, capsys):
     """Breaks if a record written before `added` existed can no longer be updated, which would
     strand an install that has nothing wrong with it."""
@@ -896,6 +953,51 @@ def test_apply_does_exactly_what_the_dry_run_printed(tmp_path, capsys):
     assert checked > 10
 
 
+def test_the_apply_summary_counts_what_it_printed(tmp_path, capsys):
+    """Breaks if the closing line misstates the run: the owner reads it as the receipt, so a count
+    that is not the number of `remove` and `leave` lines above it tells them something else
+    happened. The counts come from the printed lines, so adding a file to the template does not
+    break the case."""
+    target = _edited_own_target(tmp_path)
+    capsys.readouterr()
+
+    rc = _uninstall(target, apply=True)
+
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    lines = out.out.splitlines()
+    removed = sum(line.startswith("remove ") for line in lines[:-1])
+    left = sum(line.startswith("leave ") for line in lines[:-1])
+    assert 0 < left < removed
+    assert lines[-1] == f"uninstalled from {target}: {removed} removed, {left} left. Commit the result."
+
+
+def test_the_dry_run_lists_managed_files_then_seeds_each_by_path(tmp_path, capsys):
+    """Breaks if the list the owner reads to decide changes order: managed files first, each sorted
+    by path, then seeds, each sorted by path. Nothing else holds it, because
+    `test_apply_does_exactly_what_the_dry_run_printed` compares two runs that agree whatever the
+    order. The premise shows a single sorted loop over both would print differently."""
+    target = _installed_committed(tmp_path)
+    rec = _record(target)
+    capsys.readouterr()
+
+    rc = _uninstall(target)
+
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    names = set(rec["files"]) | set(rec["added"]["seeds"])
+    got = [
+        line
+        for line in out.out.splitlines()
+        if line.startswith("remove ") and line[len("remove "):] in names
+    ]
+    want = [f"remove {r}" for r in sorted(rec["files"])] + [
+        f"remove {r}" for r in sorted(rec["added"]["seeds"])
+    ]
+    assert want != [f"remove {r}" for r in sorted(names)]
+    assert got == want
+
+
 # ---- refusals ---------------------------------------------------------------------
 
 
@@ -999,13 +1101,36 @@ def _hook_command_a_list(record):
     groups[0]["hooks"][0]["command"] = ["not", "a", "string"]
 
 
+def _agent_not_a_string(record):
+    record["added"]["settings"]["agent"] = 5
+
+
+def _agent_missing(record):
+    del record["added"]["settings"]["agent"]
+
+
+def _matcher_not_a_string(record):
+    groups = next(iter(record["added"]["settings"]["hooks"].values()))
+    groups[0]["matcher"] = 5
+
+
+def _ignore_whole_not_a_bool(record):
+    record["added"]["gitignore"]["whole"] = "no"
+
+
+# The whole stem, so a refusal that names another action (the install's) fails the case.
+UNCOMMITTED = (
+    "has uncommitted changes or untracked files, so the uninstall could not be reverted with git"
+)
+
+
 @pytest.mark.parametrize(
     ("build", "stem"),
     [
         (_no_record, "has no install record"),
         (_not_a_work_tree, "is not a git work tree"),
-        (_modified_file, "has uncommitted changes"),
-        (_untracked_file, "has uncommitted changes"),
+        (_modified_file, UNCOMMITTED),
+        (_untracked_file, UNCOMMITTED),
         (_template_checkout, "is a template checkout"),
         (_record_not_json, "install record cannot be read"),
         (_record_edit(_drop_added), "install record cannot be read"),
@@ -1017,6 +1142,10 @@ def _hook_command_a_list(record):
         (_record_edit(_seeds_key("/abs/victim.txt")), "install record cannot be read"),
         (_record_edit(_whole_not_a_bool), "install record cannot be read"),
         (_record_edit(_hook_command_a_list), "install record cannot be read"),
+        (_record_edit(_agent_not_a_string), "install record cannot be read"),
+        (_record_edit(_agent_missing), "install record cannot be read"),
+        (_record_edit(_matcher_not_a_string), "install record cannot be read"),
+        (_record_edit(_ignore_whole_not_a_bool), "install record cannot be read"),
         (_settings_bytes("["), "is not a JSON object"),
         (_settings_bytes('{"env": []}'), "env must be an object"),
         (_ignore_not_utf8, "is not UTF-8 text"),
@@ -1037,6 +1166,10 @@ def _hook_command_a_list(record):
         "seeds key absolute",
         "whole not a bool",
         "hook command a list",
+        "agent not a string",
+        "agent missing",
+        "matcher not a string",
+        "ignore whole not a bool",
         "settings not an object",
         "settings misshapen",
         "ignore file not UTF-8",
@@ -1056,6 +1189,63 @@ def test_each_refusal_changes_nothing(tmp_path, capsys, build, stem):
     assert rc == 1, err
     assert stem in err, err
     assert _snapshot(target) == before
+
+
+def _outside(target):
+    return target.parent / "victim.txt"
+
+
+def _absolute(target):
+    return (target.parent / "victim.txt").as_posix()
+
+
+@pytest.mark.parametrize(
+    ("kind", "key", "victim"),
+    [
+        ("files", lambda t: "../victim.txt", _outside),
+        ("seeds", lambda t: "../victim.txt", _outside),
+        ("files", _absolute, _outside),
+        ("seeds", _absolute, _outside),
+        pytest.param(
+            "files",
+            lambda t: f"{t.drive}victim.txt",
+            lambda t: t / "victim.txt",
+            marks=pytest.mark.skipif(
+                os.name != "nt", reason="a drive-relative name is an ordinary name on POSIX"
+            ),
+        ),
+    ],
+    ids=["files ..", "seeds ..", "files absolute", "seeds absolute", "files drive-relative"],
+)
+def test_a_record_path_outside_the_project_is_never_removed(tmp_path, capsys, kind, key, victim):
+    """Breaks if a record that names a file outside the project is acted on: the record is data in
+    the project's own tree, so a crafted or damaged one would make `--apply` delete a file the
+    template never installed. The victim exists and carries the recorded checksum, so only the path
+    check can save it; a refusal on exit code alone (no victim) would not show the file survived.
+    The absolute key is built from `tmp_path`, so on Windows it is a drive path, which a check for
+    a leading `/` lets through, and the drive-relative key resolves inside the project."""
+    target = _installed_committed(tmp_path)
+    path = victim(target)
+    data = b"not the template's\n"
+    path.write_bytes(data)
+    rel = key(target)
+    record = _record(target)
+    if kind == "files":
+        record["files"][rel] = {"sha256": _sha(data)}
+    else:
+        record["added"]["seeds"][rel] = _sha(data)
+    _put(target, T.RECORD, json.dumps(record, indent=2, sort_keys=True) + "\n")
+    _commit_all(target)
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _uninstall(target, apply=True)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "install record cannot be read" in err, err
+    assert _snapshot(target) == before
+    assert path.read_bytes() == data
 
 
 def test_an_ignore_file_with_windows_line_endings_is_cleaned(tmp_path, capsys):
@@ -1249,4 +1439,33 @@ def test_a_dangling_link_at_an_ancestor_is_not_a_folder(tmp_path, capsys, comman
     err = capsys.readouterr().err
     assert rc == 1, err
     assert stem in err
+    assert _snapshot(target) == before
+
+
+def test_install_names_every_blocked_path_in_path_order(tmp_path, capsys):
+    """Breaks if install lists the paths a file blocks in the order it would have written them, not
+    by path: the owner reads the list to know what to move, and an order that follows the
+    template's write order shifts whenever the template gains a file."""
+    target = _make_repo(tmp_path, {".ai-context": "a file\n"})
+    _add_interpreter(target)
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _install(target)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    stem = f"install refused: {target}: .ai-context is not a folder, so "
+    named = [
+        line[len(stem):].split(" cannot be written")[0]
+        for line in err.splitlines()
+        if line.startswith(stem)
+    ]
+    recorded = json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
+    want = sorted(
+        [r for r in recorded["files"] if r.startswith(".ai-context/")]
+        + [r for r in T.SEEDS if r.startswith(".ai-context/")]
+        + [T.RECORD, T.MARKER]
+    )
+    assert named == want
     assert _snapshot(target) == before
