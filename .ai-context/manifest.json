@@ -154,7 +154,7 @@
     },
     "tests/test_dev_tools_offline.py": {
       "protected": true,
-      "sha256": "d4275a73f086d64cbd8fded6666323a689a9e119abcccb0f4d6edf0b40220f49"
+      "sha256": "e47effee159efcc975cacb6dc8952056641c6d39e8cdbb79e55b2cb5f4bc4a7f"
     },
     "tests/test_doc_references.py": {
       "protected": true,
