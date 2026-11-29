@@ -4,5 +4,6 @@ tasks/
 __pycache__/
 .pytest_cache/
 .venv/
+.vscode/
 # A user's own settings for this checkout, never shared.
 .claude/settings.local.json
