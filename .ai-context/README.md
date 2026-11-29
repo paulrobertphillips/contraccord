@@ -149,3 +149,11 @@ Started small on purpose. Things not built until they earn their place:
   loop is worth keeping, that will
   become measurable the same way everything else here did — by counting what it
   caught and what it missed.
+- no mode switch at plan close: the architecture-strategist may run the cost tool's `summary`
+  command in auto mode. Manual mode is needed only when a change to `summary` needs testing that
+  could affect its permissions. The accepted cost is that in auto mode the harness may not enforce
+  the approved-tools list, so the list then rests on the architecture-strategist's definition and on
+  `tests/test_approved_tools.py`, which checks the settings against the list. Whether allow entries
+  bind in auto mode is unmeasured. Rejected: a line in the definition requiring manual mode at each
+  plan close, because it adds a mode switch at every close for a command that only reads
+  transcripts and writes one file in the plan's folder.

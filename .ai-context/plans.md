@@ -123,6 +123,10 @@ If any one fails, the slice is a normal one, with a planner and a kickoff.
   grant on its judgement that the change was small enough, the case-by-case opening that was refused;
   and the architecture-strategist writing the kickoff itself, which puts it in the
   planner's role.
+- **Each loop step keeps its own caveat.** Every loop step that a verbatim slice changes keeps its
+  own sentence pointing here, and these are not folded into one pointer, because the caveat is
+  wanted where each step is read. The one trigger for a fold is a verbatim slice mis-run at a step
+  whose caveat the fold would remove.
 
 **Every plan keeps these:**
 - **Counts are arithmetic from a named measurement.** A count in the root index or a `plan.md` is

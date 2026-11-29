@@ -2,7 +2,7 @@
   "files": {
     ".ai-context/README.md": {
       "protected": false,
-      "sha256": "70cfe41233b1da45a286b020950bcc0586e4ddf78ea96bdf3bee78bb76ecec54"
+      "sha256": "09bf2dd21d80bf6ca4dfc88a3cd45239be31cd15bb3f311308165d9377202b3a"
     },
     ".ai-context/development-principles.md": {
       "protected": false,
@@ -14,11 +14,11 @@
     },
     ".ai-context/loop.md": {
       "protected": false,
-      "sha256": "a641d09d018e8abe93449d1d8abce1356f3a567f9014460a3f66c171bd4da2e6"
+      "sha256": "87596dd1f1ee54b826d7cfc632f512733fbdbd0665fb16f01d49245d2a95ddf9"
     },
     ".ai-context/plans.md": {
       "protected": false,
-      "sha256": "666447271b97a4ad2df13389c17e6aab37fa664de8d8659c2f525984d8a3df3e"
+      "sha256": "0d47084777249daff5cc1319a4a28efedf635d507685fa8229f2a88fe0db7aa0"
     },
     ".ai-context/routing.md": {
       "protected": false,

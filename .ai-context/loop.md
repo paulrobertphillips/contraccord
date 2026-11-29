@@ -101,7 +101,10 @@
    **Every deployment is a fresh agent.** A slice's re-review is a new reviewer briefed from
    the slice's review file, its kickoff, `plan.md` and the new diff; a milestone-close re-run is one
    briefed from the milestone's review files, `plan.md` and the extended range. No agent is ever
-   resumed or messaged.
+   resumed or messaged. So a brief keeps each command it asks for under that command's timeout: a
+   command that times out inside a subagent moves to the background, and the agent is woken after
+   the command ends and goes on, with no `SendMessage` call. This was seen twice and reproduced.
+   Disabling background tasks with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` was rejected.
    A verbatim slice's re-review is briefed from its review file, its entry in `plan.md` and the
    new diff.
 8. **The suite decides.** Green and reviewed, the slice lands. Red, it does not, and the test is
