@@ -9,9 +9,10 @@ snapshot of the whole target before and after, and every failed check must fail 
 that did nothing would go unseen behind another one's exit code.
 
 Every target is built under `tmp_path` with a local `git init`; nothing reads the network, this
-repository's own git state or a real project. An autouse fixture points git at an empty config
-and stops it looking for a repository above the temporary folder, so no case is decided by the
-machine's git configuration or by an enclosing repository.
+repository's own git state or a real project. An autouse fixture clears every inherited `GIT_`
+variable, points git at an empty config and an empty per-user folder (`XDG_CONFIG_HOME`) and stops
+it looking for a repository above the temporary folder, so no case is decided by the machine's git
+configuration, its global ignore file or an enclosing repository.
 
 The last group pins the classification rules the manifest tests left open (a look-alike folder, a
 nested path, a path in two classes, the walk's order, the manifest's layout, a lone carriage
@@ -43,18 +44,29 @@ LOOP = ".ai-context/loop.md"
 CODER = ".claude/agents/coder.md"
 
 
+def _clear_git_environment(monkeypatch):
+    """Delete every `GIT_` name in the environment, whatever it is: git's own list of
+    repository-local variables has fifteen names, and `GIT_CONFIG_KEY_<n>` is numbered, so no
+    fixed list can be complete."""
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
+
+
 @pytest.fixture(autouse=True)
 def _isolated_git(tmp_path, tmp_path_factory, monkeypatch):
-    """No ambient git configuration, no enclosing repository and no inherited git variable may
-    decide a case: a fixture that read them would pass on one machine and fail on another. The
-    empty config lives outside `tmp_path`, which a case may walk as a tree of its own."""
+    """No ambient git configuration, no enclosing repository, no inherited git variable and no
+    per-user git folder may decide a case: a fixture that read them would pass on one machine and
+    fail on another. Every `GIT_` name is cleared first, then the three this fixture needs are
+    set; the order matters, or the clearing would undo them. `XDG_CONFIG_HOME` names an empty
+    folder, because git reads `git/ignore` there (or under `~/.config`) even with a global config
+    set. The empty config lives outside `tmp_path`, which a case may walk as a tree of its own."""
+    _clear_git_environment(monkeypatch)
     config = tmp_path_factory.mktemp("gitconfig") / "empty.gitconfig"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("xdg")))
 
 
 # ---- helpers ----------------------------------------------------------------
@@ -869,3 +881,105 @@ def test_the_manifest_leaves_out_template_only_tests(tmp_path):
     _put(tmp_path, "tests/test_y.py", "y")
 
     assert list(T.build_manifest(tmp_path)["files"]) == ["tests/test_y.py"]
+
+
+# ---- exit codes and the git isolation -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        lambda target: [],
+        lambda target: ["install"],
+        lambda target: ["uninstall", str(target), "--frob"],
+    ],
+    ids=["no command", "no target", "unknown option"],
+)
+def test_a_wrong_command_line_exits_2(tmp_path, argv):
+    """Breaks if a mistyped command line exits 1 or returns: the README names 2 as the code for a
+    wrong command line that wrote nothing, and a reader who sees 1 is told to look for a
+    half-written project."""
+    target = _make_repo(tmp_path)
+    before = _snapshot(target)
+
+    with pytest.raises(SystemExit) as error:
+        T.main(argv(target), root=REPO)
+
+    assert error.value.code == 2
+    assert _snapshot(target) == before
+
+
+def test_a_python_error_after_a_write_is_not_caught(tmp_path, monkeypatch):
+    """Breaks if `main` catches a Python error and returns a code: the README says an error such
+    as a file another program holds open exits 1 with a traceback and may come after some writes,
+    and a caught one would hide the traceback that tells the reader to run `git status`."""
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+    real_write = T._write_file
+    written = []
+
+    def write_once_then_fail(tgt, rel, data):
+        if written:
+            raise OSError("held open by another program")
+        real_write(tgt, rel, data)
+        written.append(rel)
+
+    monkeypatch.setattr(T, "_write_file", write_once_then_fail)
+
+    with pytest.raises(OSError):
+        _install(target)
+
+    assert len(written) == 1
+    assert (target / written[0]).exists()
+
+
+def test_every_git_variable_is_cleared(monkeypatch):
+    """Breaks if the helper clears only a fixed list: git's own list of repository-local variables
+    (read here from the installed git) and a numbered config name would reach a case, and a suite
+    run from a git hook or a harness that sets one would be decided by the host."""
+    listed = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.split()
+    assert listed
+    for name in [*listed, "GIT_CONFIG_KEY_0", "GIT_PLANTED_BY_THIS_TEST"]:
+        monkeypatch.setenv(name, "planted")
+
+    _clear_git_environment(monkeypatch)
+
+    assert [name for name in os.environ if name.startswith("GIT_")] == []
+
+
+def test_only_the_fixtures_git_settings_reach_a_case():
+    """Breaks if the fixture sets its variables before it clears, or does not call the helper: the
+    case would then carry the host's `GIT_` names (an editor, a config count) or none of its own.
+    The per-user folder must hold no `git` entry, or git would read its ignore file."""
+    assert sorted(name for name in os.environ if name.startswith("GIT_")) == [
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_NOSYSTEM",
+    ]
+    folder = Path(os.environ["XDG_CONFIG_HOME"])
+    assert folder.is_dir()
+    assert not (folder / "git").exists()
+
+
+def test_the_users_global_ignore_file_is_not_read(tmp_path, tmp_path_factory, monkeypatch, capsys):
+    """Breaks if the fixture leaves git's per-user folder to the host: a global ignore file naming
+    a path a case plants would hide it from the clean-tree check, and an install that should
+    refuse would write into a project with an untracked file."""
+    home = tmp_path_factory.mktemp("home")
+    _put(home, ".config/git/ignore", "new.txt\n")
+    monkeypatch.setenv("HOME", str(home))
+    repo = _make_repo(tmp_path, {"a.txt": "a"})
+    _add_interpreter(repo)
+    _put(repo, "new.txt", "new")
+
+    rc = _install(repo)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "new.txt" in err

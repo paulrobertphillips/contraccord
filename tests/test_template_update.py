@@ -50,32 +50,29 @@ GUARDED_TEST = "tests/test_docs_integrity.py"
 
 
 def _clear_git_environment(monkeypatch):
-    """Delete every git variable that could point a case's git at another repository."""
-    for name in (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_COMMON_DIR",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_NAMESPACE",
-        "GIT_PREFIX",
-        "GIT_CONFIG_COUNT",
-        "GIT_CONFIG_PARAMETERS",
-    ):
-        monkeypatch.delenv(name, raising=False)
+    """Delete every `GIT_` name in the environment, whatever it is: git's own list of
+    repository-local variables has fifteen names, and `GIT_CONFIG_KEY_<n>` is numbered, so no
+    fixed list can be complete."""
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
 
 
 @pytest.fixture(autouse=True)
 def _isolated_git(tmp_path, tmp_path_factory, monkeypatch):
-    """No ambient git configuration, no enclosing repository and no inherited git variable may
-    decide a case: a fixture that read them would pass on one machine and fail on another. The
-    empty config lives outside `tmp_path`, which a case may turn into a work tree of its own."""
+    """No ambient git configuration, no enclosing repository, no inherited git variable and no
+    per-user git folder may decide a case: a fixture that read them would pass on one machine and
+    fail on another. Every `GIT_` name is cleared first, then the three this fixture needs are
+    set; the order matters, or the clearing would undo them. `XDG_CONFIG_HOME` names an empty
+    folder, because git reads `git/ignore` there (or under `~/.config`) even with a global config
+    set. The empty config lives outside `tmp_path`, which a case may turn into a work tree of its
+    own."""
+    _clear_git_environment(monkeypatch)
     config = tmp_path_factory.mktemp("gitconfig") / "empty.gitconfig"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
-    _clear_git_environment(monkeypatch)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("xdg")))
 
 
 class _Stop(Exception):
@@ -1066,6 +1063,112 @@ def test_no_enclosing_repository_decides_a_case(tmp_path, capsys):
     err = capsys.readouterr().err
     assert rc == 1, err
     assert "is not a git work tree" in err
+
+
+def _commit_all(target):
+    """Commit every change in the work tree, staging each path by name (never `add -A`, `.` or
+    `-u`)."""
+    status = subprocess.run(
+        ["git", "-C", str(target), "status", "--porcelain", "-z", "--untracked-files=all"],
+        check=True,
+        capture_output=True,
+    ).stdout.decode("utf-8")
+    paths = [entry[3:] for entry in status.split("\x00") if entry]
+    if not paths:
+        return
+    _git(target, "add", "--", *paths)
+    _git(target, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+         "commit", "-m", "step")
+
+
+def _record_of(target):
+    return json.loads((target / T.RECORD).read_text(encoding="utf-8"))
+
+
+def test_update_keeps_the_held_paths(tmp_path, capsys):
+    """Breaks if update drops what install recorded as held: the rewritten record would hand the
+    project's own file to the next uninstall, which would delete it."""
+    held = (REPO / LOOP).read_bytes()
+    target = _installed(tmp_path, {LOOP: held})
+    assert _record_of(target)["added"]["held"] == [LOOP]
+    template = _new_template(tmp_path, {SITE: (REPO / SITE).read_bytes() + b"changed\n"})
+    capsys.readouterr()
+
+    assert _update(target, template) == 0
+
+    assert _record_of(target)["added"]["held"] == [LOOP]
+    _commit_all(target)
+    assert T.main(["uninstall", str(target), "--apply"]) == 0
+    assert (target / LOOP).read_bytes() == held
+
+
+def test_update_records_a_newly_managed_path_the_project_held(tmp_path, capsys):
+    """Breaks if a file a newer template starts to manage, which the project already held with
+    that content, is not recorded as held: the next uninstall would delete the project's own
+    file, the loss the held list exists to prevent."""
+    new = ".ai-context/a-new.md"
+    target = _installed(tmp_path, {LOOP: (REPO / LOOP).read_bytes(), new: b"new\n"})
+    template = _new_template(tmp_path, {new: b"new\n"})
+    assert new in json.loads((template / T.RECORD).read_text(encoding="utf-8"))["files"]
+    capsys.readouterr()
+
+    rc = _update(target, template)
+
+    assert rc == 0, capsys.readouterr().err
+    assert _record_of(target)["added"]["held"] == [new, LOOP]
+    assert (target / new).read_bytes() == b"new\n"
+
+
+def test_update_refuses_a_record_without_held(tmp_path, capsys):
+    """Breaks if update reads a record with no `held` as an empty list and rewrites it: the
+    project's files that install left alone would then be handed to uninstall."""
+    target = _installed(tmp_path)
+    record = _record_of(target)
+    del record["added"]["held"]
+    (target / T.RECORD).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8")
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _update(target, REPO)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "install record cannot be read" in err
+    assert _snapshot(target) == before
+
+
+def test_every_git_variable_is_cleared(monkeypatch):
+    """Breaks if the helper clears only a fixed list: git's own list of repository-local variables
+    (read here from the installed git) and a numbered config name would reach a case, and a suite
+    run from a git hook or a harness that sets one would be decided by the host."""
+    listed = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.split()
+    assert listed
+    for name in [*listed, "GIT_CONFIG_KEY_0", "GIT_PLANTED_BY_THIS_TEST"]:
+        monkeypatch.setenv(name, "planted")
+
+    _clear_git_environment(monkeypatch)
+
+    assert [name for name in os.environ if name.startswith("GIT_")] == []
+
+
+def test_only_the_fixtures_git_settings_reach_a_case():
+    """Breaks if the fixture sets its variables before it clears, or does not call the helper: the
+    case would then carry the host's `GIT_` names (an editor, a config count) or none of its own.
+    The per-user folder must hold no `git` entry, or git would read its ignore file."""
+    assert sorted(name for name in os.environ if name.startswith("GIT_")) == [
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_NOSYSTEM",
+    ]
+    folder = Path(os.environ["XDG_CONFIG_HOME"])
+    assert folder.is_dir()
+    assert not (folder / "git").exists()
 
 
 def test_a_partly_present_hook_group_adds_only_the_missing_hooks():

@@ -55,32 +55,29 @@ NEW_DENY = "Bash(a new deny)"
 
 
 def _clear_git_environment(monkeypatch):
-    """Delete every git variable that could point a case's git at another repository."""
-    for name in (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_COMMON_DIR",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_NAMESPACE",
-        "GIT_PREFIX",
-        "GIT_CONFIG_COUNT",
-        "GIT_CONFIG_PARAMETERS",
-    ):
-        monkeypatch.delenv(name, raising=False)
+    """Delete every `GIT_` name in the environment, whatever it is: git's own list of
+    repository-local variables has fifteen names, and `GIT_CONFIG_KEY_<n>` is numbered, so no
+    fixed list can be complete."""
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
 
 
 @pytest.fixture(autouse=True)
 def _isolated_git(tmp_path, tmp_path_factory, monkeypatch):
-    """No ambient git configuration, no enclosing repository and no inherited git variable may
-    decide a case: a fixture that read them would pass on one machine and fail on another. The
-    empty config lives outside `tmp_path`, which a case may turn into a work tree of its own."""
+    """No ambient git configuration, no enclosing repository, no inherited git variable and no
+    per-user git folder may decide a case: a fixture that read them would pass on one machine and
+    fail on another. Every `GIT_` name is cleared first, then the three this fixture needs are
+    set; the order matters, or the clearing would undo them. `XDG_CONFIG_HOME` names an empty
+    folder, because git reads `git/ignore` there (or under `~/.config`) even with a global config
+    set. The empty config lives outside `tmp_path`, which a case may turn into a work tree of its
+    own."""
+    _clear_git_environment(monkeypatch)
     config = tmp_path_factory.mktemp("gitconfig") / "empty.gitconfig"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
-    _clear_git_environment(monkeypatch)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("xdg")))
 
 
 class _Stop(Exception):
@@ -302,6 +299,7 @@ def _empty_shape():
         "seeds": {},
         "settings": {"whole": False, "agent": None, "env": {}, "deny": [], "hooks": {}},
         "gitignore": {"whole": False, "lines": []},
+        "held": [],
     }
 
 
@@ -359,6 +357,7 @@ def test_install_records_what_it_added_to_an_empty_repository(tmp_path, capsys):
             "hooks": template["hooks"],
         },
         "gitignore": {"whole": True, "lines": TEMPLATE_PATTERNS},
+        "held": [],
     }
     assert len(record["added"]["settings"]["env"]) == 4
     assert len(record["added"]["settings"]["deny"]) == 7
@@ -411,10 +410,40 @@ def test_install_records_only_what_it_added(tmp_path, capsys, case):
             "hooks": {"SessionStart": [session_group], "PreToolUse": [guard_group]},
         },
         "gitignore": {"whole": False, "lines": [p for p in TEMPLATE_PATTERNS if p != ".venv/"]},
+        "held": [],
     }
     assert len(added["seeds"]) == 5
     assert "MY_KEY" not in added["settings"]["env"]
     assert "SendMessage" not in added["settings"]["deny"]
+
+
+def _loop_as_held(flip):
+    """The template's `loop.md` as a project might already hold it: the same bytes, or the same
+    text with the other line ending (the same checksum, a different file)."""
+    template = (REPO / LOOP).read_bytes()
+    if flip == "same bytes":
+        return template
+    data = (
+        template.replace(b"\r\n", b"\n")
+        if b"\r\n" in template
+        else template.replace(b"\n", b"\r\n")
+    )
+    assert data != template
+    return data
+
+
+@pytest.mark.parametrize("flip", ["same bytes", "other line endings"])
+def test_install_records_each_managed_path_it_found_identical(tmp_path, capsys, flip):
+    """Breaks if install does not write down a managed file it found already in place with the
+    template's checksum, or writes down one it wrote itself: uninstall would then delete the
+    project's own file, or leave the template's behind."""
+    target = _make_repo(tmp_path, {LOOP: _loop_as_held(flip)})
+    _add_interpreter(target)
+
+    rc = _install(target)
+
+    assert rc == 0, capsys.readouterr().err
+    assert _record(target)["added"]["held"] == [LOOP]
 
 
 def _settings_with(mutate):
@@ -633,7 +662,13 @@ def test_update_refuses_a_damaged_added_section(tmp_path, capsys):
 
 @pytest.mark.parametrize(
     "case",
-    ["empty repository", "existing project", "only an empty allow list", "only an env key"],
+    [
+        "empty repository",
+        "existing project",
+        "only an empty allow list",
+        "only an env key",
+        "a held managed file",
+    ],
 )
 def test_install_then_uninstall_restores_the_target(tmp_path, capsys, case):
     """Breaks if uninstall leaves anything install added, removes anything the project had, or
@@ -648,6 +683,8 @@ def test_install_then_uninstall_restores_the_target(tmp_path, capsys, case):
         interpreter = OWN_PY
     elif case == "only an empty allow list":
         target = _make_repo(tmp_path, {T.SETTINGS: _dump({"permissions": {"allow": []}})})
+    elif case == "a held managed file":
+        target = _make_repo(tmp_path, {LOOP: _loop_as_held("other line endings")})
     else:
         target = _make_repo(tmp_path, {T.SETTINGS: _dump({"env": {"MY_KEY": "1"}})})
     _add_interpreter(target, interpreter)
@@ -1469,3 +1506,84 @@ def test_install_names_every_blocked_path_in_path_order(tmp_path, capsys):
     )
     assert named == want
     assert _snapshot(target) == before
+
+
+# ---- held paths and the git isolation ---------------------------------------------
+
+
+def test_a_held_path_is_left_and_listed(tmp_path, capsys):
+    """Breaks if uninstall removes a managed file the project already held before install, or
+    removes it silently: the README promises it takes back only what install added, and the
+    owner reads the list to see what stayed."""
+    held = _loop_as_held("other line endings")
+    target = _installed_committed(tmp_path, {LOOP: held})
+    capsys.readouterr()
+
+    assert _uninstall(target) == 0
+    lines = _lines(capsys.readouterr().out)
+
+    assert f"leave {LOOP}: held before the template managed it" in lines
+    assert f"remove {LOOP}" not in lines
+    assert not any(line.startswith(f"leave {LOOP}: {STEM_CHANGED}") for line in lines)
+
+    assert _uninstall(target, apply=True) == 0
+    assert (target / LOOP).read_bytes() == held
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        lambda added: added.pop("held"),
+        lambda added: added.__setitem__("held", LOOP),
+        lambda added: added.__setitem__("held", [1]),
+    ],
+    ids=["held deleted", "held a string", "held holds a number"],
+)
+def test_a_damaged_held_list_is_refused(tmp_path, capsys, damage):
+    """Breaks if a record with no `held`, a string, or a non-string entry is read as usable: a
+    missing list read as empty would delete every file the project held, and a string would make
+    `path in held` a substring test."""
+    target = _record_edit(lambda record: damage(record["added"]))(tmp_path)
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _uninstall(target, apply=True)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "install record cannot be read" in err
+    assert _snapshot(target) == before
+
+
+def test_every_git_variable_is_cleared(monkeypatch):
+    """Breaks if the helper clears only a fixed list: git's own list of repository-local variables
+    (read here from the installed git) and a numbered config name would reach a case, and a suite
+    run from a git hook or a harness that sets one would be decided by the host."""
+    listed = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.split()
+    assert listed
+    for name in [*listed, "GIT_CONFIG_KEY_0", "GIT_PLANTED_BY_THIS_TEST"]:
+        monkeypatch.setenv(name, "planted")
+
+    _clear_git_environment(monkeypatch)
+
+    assert [name for name in os.environ if name.startswith("GIT_")] == []
+
+
+def test_only_the_fixtures_git_settings_reach_a_case():
+    """Breaks if the fixture sets its variables before it clears, or does not call the helper: the
+    case would then carry the host's `GIT_` names (an editor, a config count) or none of its own.
+    The per-user folder must hold no `git` entry, or git would read its ignore file."""
+    assert sorted(name for name in os.environ if name.startswith("GIT_")) == [
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_NOSYSTEM",
+    ]
+    folder = Path(os.environ["XDG_CONFIG_HOME"])
+    assert folder.is_dir()
+    assert not (folder / "git").exists()

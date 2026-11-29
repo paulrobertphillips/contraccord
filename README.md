@@ -322,9 +322,11 @@ checkout of this repository against your project's folder. It has four commands:
 template's own file list and is for whoever maintains the template. Run it yourself, from a
 terminal (see [Tools and settings](#8-tools-and-settings) for why no session runs it).
 
-Each command decides everything before it writes anything. Exit code 0 means it finished; 1, that
-it refused or stopped and wrote nothing; 3, that a check after writing failed (install and update
-only).
+Each command decides everything before it writes anything. Exit code 0 means it finished; 2, that
+its command line was wrong, and it wrote nothing; 3, that a check after writing failed (install and
+update only). Exit code 1 means it refused or stopped and wrote nothing, unless it printed a Python
+traceback: an error such as a file another program holds open also exits 1, and may come after some
+writes, so run `git status` in your project and commit or revert what it shows.
 
 ### What each file becomes
 
@@ -339,8 +341,10 @@ only).
   checksum, and the template's version, in
   [`.ai-context/manifest.json`](.ai-context/manifest.json).
 
-In your project, install leaves its record at the same path: the template's list plus what install
-added to your own files. Update and uninstall work from that record.
+In your project, install leaves its record at the same path: the template's list, what install
+added to your own files, and each managed file your project already held with the template's
+content, line endings aside, which install therefore did not write. Update and uninstall work from
+that record.
 
 ### Before you install
 
@@ -411,10 +415,13 @@ It takes out only what the record says install and update added, and only while 
 wrote it: a managed file or a seed while its checksum still matches; a settings entry while it
 holds the value written; a `.gitignore` line by its text; a settings file or `.gitignore` that
 install wrote whole, once nothing else is left in it; and a folder, only once uninstall has
-emptied it. The marker and the record go last. Protected files need no approval here: running
-uninstall is the approval. What it leaves, it lists with the reason: a file or a settings entry
-you changed, a folder that holds something else, and a path a removed `.gitignore` line used to
-cover, such as `tasks/`, which holds your plans and the session log.
+emptied it. A managed file your project already held with the template's content, line endings
+aside, when install ran or when update first managed it, is yours: uninstall leaves it, whatever it
+holds now. The marker and the record go last. Protected files need no approval here: running
+uninstall is the approval. What it leaves, it lists with the reason: a file your project held before
+install, a file or a settings entry you changed, a folder that holds something else, and a path a
+removed `.gitignore` line used to cover, such as `tasks/`, which holds your plans and the session
+log.
 
 It refuses, and writes nothing, when your project has no install record, is not the top of a clean
 git work tree, is the template, or has a record, settings or `.gitignore` it cannot read. A record

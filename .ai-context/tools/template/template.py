@@ -29,8 +29,10 @@ never runs a git write and never runs the suite.
 The record's `added` section says what install put into the project's own files, so that
 uninstall takes back only that: `seeds` (each seed copied, with its checksum), `settings` (`whole`
 when install wrote the file because the project had none; `agent`; the `env` keys, the deny
-entries and the hook groups it appended) and `gitignore` (`whole`, and the lines appended). The
-template's own manifest never has it. Update adds to it and never removes from it.
+entries and the hook groups it appended), `gitignore` (`whole`, and the lines appended) and `held`
+(each managed path the project already held with the template's checksum, which install therefore
+did not write). The template's own manifest never has it. Update adds to it and never removes from
+it: it also adds a path it newly manages that the project already held.
 
 `update` brings a project that installed the template up to this copy of it, and finishes an
 install that failed partway. It decides every file before it writes any, so a stop leaves the
@@ -60,12 +62,13 @@ install added. Settings are re-serialised with a two-space indent whenever updat
 to them.
 
 `uninstall` takes the template out of a project and nothing else. It reads only the target (any
-template version can uninstall any target) and refuses, before any write, a template checkout, a
-target with no install record, one that is not the top of a clean git work tree (so the uninstall
-can be reverted with git), a record it cannot read (a record with no `added` included), settings
-that do not load or cannot be merged, and an ignore file that is not UTF-8. Without `--apply` it
-prints what it would remove and what it would leave, and writes nothing; with `--apply` it does
-exactly that, and never a git write. A managed file or a seed goes only while its checksum still
+template version can uninstall any target whose record it can read) and refuses, before any write,
+a template checkout, a target with no install record, one that is not the top of a clean git work
+tree (so the uninstall can be reverted with git), a record it cannot read (a record with no `added`
+included), settings that do not load or cannot be merged, and an ignore file that is not UTF-8.
+Without `--apply` it prints what it would remove and what it would leave, and writes nothing; with
+`--apply` it does exactly that, and never a git write. A managed path on the record's `held` list is
+left and listed, whatever it holds now. A managed file or a seed goes only while its checksum still
 matches the record; a settings entry only while it holds the value the record says install wrote
 (`agent` and each `env` key by value, each deny entry, each hook group as a whole); an ignore line
 by its text, the first line that matches. A container its removals emptied is pruned from the
@@ -82,7 +85,9 @@ the same entries in the two-space layout, and a project's own empty `env`, `deny
 install filled is removed with its entries. An ignore file that lacked a final newline keeps the one
 install added. A duplicated ignore pattern loses its first line. A file a later template dropped
 is no longer in the record and is left behind, unlisted. An uninstall stopped after the record
-was removed leaves empty folders, which git does not track.
+was removed leaves empty folders, which git does not track. A record written before `held`
+existed cannot be read: revert that install with git and install again. A held file that a later
+update replaced is still left, holding the template's newer content.
 
 The classes (the milestone plan's file classes):
 
@@ -574,12 +579,17 @@ def _prepare(root, target):
 
     writes = []
     collisions = []
+    held = []
     for rel, entry in recorded["files"].items():
         dest = target / rel
         if not dest.exists():
             writes.append((rel, (root / rel).read_bytes()))
         elif not dest.is_file() or file_sha256(dest) != entry["sha256"]:
             collisions.append(rel)
+        else:
+            # The project's own already (its checksum matches, line endings aside): install does
+            # not write it, so uninstall must not take it.
+            held.append(rel)
     if collisions:
         return [
             f"{target}: already exists with different content: {', '.join(sorted(collisions))}"
@@ -601,7 +611,12 @@ def _prepare(root, target):
     if ignore_bytes is not None:
         writes.append((GITIGNORE, ignore_bytes))
 
-    added = {"seeds": seeds_added, "settings": settings_added, "gitignore": ignore_added}
+    added = {
+        "seeds": seeds_added,
+        "settings": settings_added,
+        "gitignore": ignore_added,
+        "held": sorted(held),
+    }
     writes.append((RECORD, _record_bytes(recorded, added)))
 
     # Every path install will write, the marker included, is checked before the first write: a
@@ -723,6 +738,7 @@ def _empty_added():
         "seeds": {},
         "settings": {"whole": False, "agent": None, "env": {}, "deny": [], "hooks": {}},
         "gitignore": {"whole": False, "lines": []},
+        "held": [],
     }
 
 
@@ -768,6 +784,9 @@ def _read_added(data, required):
             "whole": _expect(raw_ignore["whole"], bool),
             "lines": [_expect(line, str) for line in _expect(raw_ignore["lines"], list)],
         },
+        # A missing key is refused, not read as empty: an empty list would hand uninstall every
+        # file the project already held.
+        "held": [_expect(rel, str) for rel in _expect(raw["held"], list)],
     }
 
 
@@ -808,6 +827,7 @@ def _merge_added(old, run):
             "whole": old["gitignore"]["whole"] or run["gitignore"]["whole"],
             "lines": lines,
         },
+        "held": sorted(set(old["held"]) | set(run["held"])),
     }
 
 
@@ -887,6 +907,7 @@ def _prepare_update(root, target, approvals):
     stops = []
     diffs = []
     writes = []
+    held = []
     protected_writes = set()
 
     def queue(rel, entry):
@@ -920,6 +941,9 @@ def _prepare_update(root, target, approvals):
             continue
         current = file_sha256(path) if path.exists() else None
         if current == entry["sha256"]:
+            # A file the project held when the template began to manage it is the project's.
+            if rel not in old:
+                held.append(rel)
             continue
         if current is None:
             queue(rel, entry)
@@ -942,7 +966,7 @@ def _prepare_update(root, target, approvals):
     if ignore_bytes is not None:
         writes.append((GITIGNORE, ignore_bytes))
     added = _merge_added(
-        old_added, {"settings": settings_added, "gitignore": ignore_added}
+        old_added, {"settings": settings_added, "gitignore": ignore_added, "held": held}
     )
     record_bytes = _record_bytes(new, added)
     if not has_record or (target / RECORD).read_bytes() != record_bytes:
@@ -1011,6 +1035,7 @@ def update(root, target, approvals=()):
 # ---- uninstall --------------------------------------------------------------
 
 CHANGED = "changed since install"
+HELD = "held before the template managed it"
 
 
 def _remove_file(target, rel):
@@ -1125,6 +1150,7 @@ def _plan_uninstall(target):
         return problems, None
     try:
         _, files, added = _read_install_record(target, required_added=True)
+        held = set(added["held"])
     except (ValueError, KeyError, TypeError, AttributeError):
         return [f"{target / RECORD} install record cannot be read"], None
     # A path outside the project would make uninstall delete what the project does not own.
@@ -1160,6 +1186,9 @@ def _plan_uninstall(target):
     for rel in sorted(files):
         path = target / rel
         if not os.path.lexists(path):
+            continue
+        if rel in held:
+            lines.append(f"leave {rel}: {HELD}")
             continue
         if path.is_file() and file_sha256(path) == files[rel]:
             lines.append(f"remove {rel}")

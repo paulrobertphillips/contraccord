@@ -28,11 +28,19 @@ The rules, applied in this order by `check`:
 * The name: every spelling of it, in any case, in the whole file, must be exactly `contraccord`,
   and the first line must be the title with that name.
 
+Claims, in `claims`, kept apart from `check` because it reads sentences, not structure. `CLAIMS`
+pins eight sentences about install, update and uninstall to the tests that prove them. A sentence
+the README no longer holds exactly once (its whitespace joined to single spaces, so a re-wrap does
+not count) is reported with its count, and so is a proof that is not a top-level `def` in the file
+named for it. Its limits: it reads a claim's words, not its meaning; whether a proof proves its
+claim is the reviewer's read; a claim with no row is unchecked.
+
 Every rule is shown able to fail by a fixture tree built under tmp_path; the live test shows the
 README passes. Nothing reads the clone from a fixture.
 """
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -165,6 +173,118 @@ def check(root: Path) -> list[str]:
     if (lines[0] if lines else "") != TITLE:
         out.append(f"README.md:1: title is not {TITLE}")
 
+    return out
+
+
+_INSTALL = "tests/test_template_install.py"
+_UPDATE = "tests/test_template_update.py"
+_UNINSTALL = "tests/test_template_uninstall.py"
+
+# (the README sentence, whitespace joined to single spaces; the proofs: (test file, test function)).
+CLAIMS = (
+    (
+        "Each command decides everything before it writes anything. Exit code 0 means it "
+        "finished; 2, that its command line was wrong, and it wrote nothing; 3, that a check "
+        "after writing failed (install and update only). Exit code 1 means it refused or "
+        "stopped and wrote nothing, unless it printed a Python traceback: an error such as a "
+        "file another program holds open also exits 1, and may come after some writes, so run "
+        "`git status` in your project and commit or revert what it shows.",
+        (
+            (_INSTALL, "test_each_refusal_changes_nothing"),
+            (_UPDATE, "test_each_refusal_changes_nothing"),
+            (_UNINSTALL, "test_each_refusal_changes_nothing"),
+            (_INSTALL, "test_a_failed_check_leaves_no_marker"),
+            (_UPDATE, "test_a_failed_check_after_update_leaves_no_marker"),
+            (_INSTALL, "test_a_wrong_command_line_exits_2"),
+            (_INSTALL, "test_a_python_error_after_a_write_is_not_caught"),
+        ),
+    ),
+    (
+        "Only if all four pass does it write its marker, a file named `installed` in "
+        "`.ai-context/`, last.",
+        (
+            (_INSTALL, "test_the_marker_is_written_last"),
+            (_INSTALL, "test_a_failed_check_leaves_no_marker"),
+        ),
+    ),
+    (
+        "Install refuses, and writes nothing, when your project is the template itself, "
+        "already holds the marker, holds an install record but no marker (run update "
+        "instead), is not the top of a clean git work tree, holds a managed file with "
+        "different content (each is named), has settings that conflict with the template's "
+        "(a different `agent`, or an `env` key with a different value; the key is named), or "
+        "has a file where one of install's folders must go.",
+        ((_INSTALL, "test_each_refusal_changes_nothing"),),
+    ),
+    (
+        "It never writes a seed, `.ai-context/project.json` or `allow`, and never deletes: a "
+        "file the template no longer manages, and a settings entry install added that the "
+        "template no longer carries, are listed and left in place.",
+        (
+            (_UPDATE, "test_a_dropped_managed_path_is_listed_and_left"),
+            (_UPDATE, "test_seeds_and_the_project_settings_are_never_written"),
+        ),
+    ),
+    (
+        "Without `--apply`, uninstall prints each thing it would remove and each it would "
+        "leave, and writes nothing. With `--apply`, it does exactly that.",
+        (
+            (_UNINSTALL, "test_without_apply_nothing_is_written"),
+            (_UNINSTALL, "test_apply_does_exactly_what_the_dry_run_printed"),
+        ),
+    ),
+    (
+        "A managed file your project already held with the template's content, line endings "
+        "aside, when install ran or when update first managed it, is yours: uninstall leaves "
+        "it, whatever it holds now.",
+        (
+            (_UNINSTALL, "test_a_held_path_is_left_and_listed"),
+            (_UPDATE, "test_update_keeps_the_held_paths"),
+            (_UPDATE, "test_update_records_a_newly_managed_path_the_project_held"),
+        ),
+    ),
+    (
+        "It refuses, and writes nothing, when your project has no install record, is not the "
+        "top of a clean git work tree, is the template, or has a record, settings or "
+        "`.gitignore` it cannot read.",
+        ((_UNINSTALL, "test_each_refusal_changes_nothing"),),
+    ),
+    (
+        "Install followed by uninstall, with or without an update between, leaves each "
+        "project its tests build byte-identical to how it was.",
+        (
+            (_UNINSTALL, "test_install_then_uninstall_restores_the_target"),
+            (_UNINSTALL, "test_install_update_uninstall_restores_the_target"),
+        ),
+    ),
+)
+
+
+def _top_level_defs(path: Path) -> set[str]:
+    """The names of the functions defined at the top of a test file, read without importing it;
+    none when the file is absent or does not parse."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return set()
+    return {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+
+
+def claims(root: Path, table=CLAIMS) -> list[str]:
+    """Each README sentence in `table` that is not there exactly once, and each proof that is not
+    a top-level `def` in the file named for it."""
+    text = " ".join((root / "README.md").read_text(encoding="utf-8").split())
+    out: list[str] = []
+    defs: dict[str, set[str]] = {}
+    for sentence, proofs in table:
+        k = text.count(sentence)
+        if k != 1:
+            out.append(f"README.md: claim '{sentence[:60]}' - {k} times, not once")
+        for rel, name in proofs:
+            if rel not in defs:
+                defs[rel] = _top_level_defs(root / rel)
+            if name not in defs[rel]:
+                out.append(f"{rel}: {name} - no such test, cited by a README claim")
     return out
 
 
@@ -416,3 +536,67 @@ def test_n3_the_first_line_must_be_the_title(tmp_path):
     """Breaks if the title loses its backticks or its name and nothing says so."""
     root = _tree(tmp_path, _edit("# `contraccord`", "# contraccord"))
     assert check(root) == ["README.md:1: title is not # `contraccord`"]
+
+
+def test_the_readme_claims_are_pinned():
+    """Breaks if a README sentence about install, update or uninstall is reworded, split or
+    repeated without its row in `CLAIMS`, or if a test a claim cites is renamed or removed: the
+    README would then promise something no test is tied to."""
+    assert claims(REPO) == []
+
+
+_CLAIM = "Install is quick and writes nothing."
+_PROOF = ("tests/test_x.py", "test_quick")
+_QUICK = "def test_quick():\n    pass\n"
+_OTHER = "def test_other():\n    pass\n"
+
+
+def _claim_tree(tmp_path: Path, readme: str, proofs: dict[str, str]) -> Path:
+    (tmp_path / "README.md").write_text(readme, encoding="utf-8")
+    for rel, body in proofs.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+    return tmp_path
+
+
+def test_a_changed_claim_is_reported(tmp_path):
+    """Breaks if a sentence the README no longer holds goes unseen: the claim would drift from
+    its proof with nothing failing."""
+    root = _claim_tree(tmp_path, "Install is slow and writes nothing.\n", {_PROOF[0]: _QUICK})
+    assert claims(root, ((_CLAIM, (_PROOF,)),)) == [
+        "README.md: claim 'Install is quick and writes nothing.' - 0 times, not once"
+    ]
+
+
+def test_a_claim_stated_twice_is_reported(tmp_path):
+    """Breaks if a repeated sentence passes: one copy could then be edited and the other keep the
+    check green."""
+    root = _claim_tree(tmp_path, f"{_CLAIM}\n\n{_CLAIM}\n", {_PROOF[0]: _QUICK})
+    assert claims(root, ((_CLAIM, (_PROOF,)),)) == [
+        "README.md: claim 'Install is quick and writes nothing.' - 2 times, not once"
+    ]
+
+
+def test_a_missing_proof_is_reported(tmp_path):
+    """Breaks if a claim citing a test that is gone, or one in a file that is gone, passes: the
+    claim would be pinned to nothing."""
+    root = _claim_tree(tmp_path, _CLAIM + "\n", {_PROOF[0]: _OTHER})
+    table = ((_CLAIM, (_PROOF, ("tests/test_gone.py", "test_quick"))),)
+    assert claims(root, table) == [
+        "tests/test_x.py: test_quick - no such test, cited by a README claim",
+        "tests/test_gone.py: test_quick - no such test, cited by a README claim",
+    ]
+
+
+def test_a_proof_named_in_another_file_is_reported(tmp_path):
+    """Breaks if a proof is looked for in every listed file: a test of the same name in another
+    file would keep a claim green after its own test was removed."""
+    root = _claim_tree(
+        tmp_path, _CLAIM + "\n", {_PROOF[0]: _OTHER, "tests/test_y.py": _QUICK}
+    )
+    table = ((_CLAIM, (_PROOF, ("tests/test_y.py", "test_other"))),)
+    assert claims(root, table) == [
+        "tests/test_x.py: test_quick - no such test, cited by a README claim",
+        "tests/test_y.py: test_other - no such test, cited by a README claim",
+    ]
