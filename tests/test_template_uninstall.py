@@ -1530,6 +1530,41 @@ def test_a_held_path_is_left_and_listed(tmp_path, capsys):
     assert (target / LOOP).read_bytes() == held
 
 
+def test_a_held_path_edited_after_install_is_listed_as_held(tmp_path, capsys):
+    """Breaks if uninstall tests a held file's checksum before its held status: a file the project
+    held and then edited would be listed as "changed since install", which says install wrote it,
+    and a later reorder could send it to removal. The README leaves it "whatever it holds now"."""
+    target = _installed_committed(tmp_path, {LOOP: _loop_as_held("other line endings")})
+    edited = _appended(LOOP)
+    _put(target, LOOP, edited)
+    _commit_all(target)
+    capsys.readouterr()
+
+    assert _uninstall(target) == 0
+    lines = _lines(capsys.readouterr().out)
+
+    assert f"leave {LOOP}: held before the template managed it" in lines
+    assert not any(line.startswith(f"leave {LOOP}: {STEM_CHANGED}") for line in lines)
+    assert f"remove {LOOP}" not in lines
+
+    assert _uninstall(target, apply=True) == 0
+    assert (target / LOOP).read_bytes() == edited
+
+
+def test_a_held_path_deleted_after_install_gets_no_line(tmp_path, capsys):
+    """Breaks if uninstall checks held status before it checks the file exists: it would print
+    `leave` for a file that is not there, and the owner would look for something already gone."""
+    target = _installed_committed(tmp_path, {LOOP: _loop_as_held("same bytes")})
+    (target / LOOP).unlink()
+    _commit_all(target)
+    capsys.readouterr()
+
+    assert _uninstall(target) == 0
+    lines = _lines(capsys.readouterr().out)
+
+    assert not any(LOOP in line for line in lines)
+
+
 @pytest.mark.parametrize(
     "damage",
     [

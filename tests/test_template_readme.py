@@ -214,7 +214,10 @@ CLAIMS = (
         "different content (each is named), has settings that conflict with the template's "
         "(a different `agent`, or an `env` key with a different value; the key is named), or "
         "has a file where one of install's folders must go.",
-        ((_INSTALL, "test_each_refusal_changes_nothing"),),
+        (
+            (_INSTALL, "test_each_refusal_changes_nothing"),
+            (_UNINSTALL, "test_install_refuses_a_file_at_a_managed_parent"),
+        ),
     ),
     (
         "It never writes a seed, `.ai-context/project.json` or `allow`, and never deletes: a "
@@ -223,6 +226,8 @@ CLAIMS = (
         (
             (_UPDATE, "test_a_dropped_managed_path_is_listed_and_left"),
             (_UPDATE, "test_seeds_and_the_project_settings_are_never_written"),
+            (_UPDATE, "test_allow_is_never_written"),
+            (_UNINSTALL, "test_update_reports_a_recorded_entry_the_template_dropped"),
         ),
     ),
     (
