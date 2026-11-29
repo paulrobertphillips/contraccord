@@ -56,6 +56,8 @@ phases are: go recorded → coder returned → review returned → (fix round: c
 Before its go is recorded, its SESSION.md row reads `go owed`. Its go, its coder's return and each
 review's ruling are recorded in this file's `## Adjudication`, under the slice's heading._
 
+N = <n> planned slices. Slices added beyond N are bounded by loop step 9, "The bound on added slices".
+
 ### S1 - <slug>
 - **Objective.**
 - **Potential scope.** _Files and areas it may touch. "Potential" because kickoff confirms this

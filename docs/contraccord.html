@@ -171,9 +171,9 @@ footer{
 <header class="masthead">
   <p class="eyebrow">Development system &middot; for a reader new to it</p>
   <h1>How <code>contraccord</code> works</h1>
-  <p class="standfirst">A self-contained description of the development system in this repository: who does what, how work moves from an idea to a commit, what stops a mistake from landing, and where the design is still weak. It assumes no prior knowledge of the system or of AI coding tools.</p>
+  <p class="standfirst">A self-contained description of the <code>contraccord</code> development system: who does what, how work moves from an idea to a commit, what stops a mistake from landing, and where the design is still weak. It assumes no prior knowledge of the system or of AI coding tools.</p>
   <div class="prose">
-    <p><strong>What this is about.</strong> How <code>contraccord</code> has AI agents change a project&rsquo;s code under one person&rsquo;s approval, as the files in this repository describe it. It is meant to be read before you adopt it.</p>
+    <p><strong>What this is about.</strong> How <code>contraccord</code> has AI agents change a project&rsquo;s code under one person&rsquo;s approval, as the files <code>contraccord</code> ships describe it. Read it before you adopt it, or in a project that has.</p>
     <p><strong>Why it matters.</strong> The system&rsquo;s controls sit in particular places: some are enforced by software, most are written rules that agents follow. A reader who puts a control in the wrong place will trust a change that nothing checked.</p>
     <p><strong>What is being done.</strong> Each section below is written from the files it names in its source line, and each weak point states how it arises, what it costs and whether it changes the design. Where this page and those files disagree, the files win.</p>
     <p><strong>Expected outcome.</strong> A reader with no other file open can say who does what, where the owner decides, what stops a bad change, and which parts are still unproven.</p>
@@ -323,7 +323,7 @@ footer{
       <div class="phase-n">5</div>
       <div class="phase-b">
         <h3>Each milestone&rsquo;s plan</h3>
-        <p><span class="pill lock">owner</span> gives permission to write a milestone&rsquo;s plan. In asking, <span class="pill llm">architecture-strategist</span> names each protected file the milestone is expected to change, and asks whether that change goes by a verbatim slice. It then writes the milestone&rsquo;s plan at that milestone&rsquo;s own boundary, in session, with no command. The owner&rsquo;s approval of the plan is the go for every planner, coder and reviewer the milestone deploys.</p>
+        <p><span class="pill lock">owner</span> gives permission to write a milestone&rsquo;s plan. In asking, <span class="pill llm">architecture-strategist</span> names each protected file the milestone is expected to change, and asks whether that change goes by a verbatim slice. It then writes the milestone&rsquo;s plan at that milestone&rsquo;s own boundary, in session, with no command. The owner&rsquo;s approval of the plan is the go for every planner, coder and reviewer the milestone deploys. The plan states <strong>N</strong>, its number of planned slices. Beyond N the milestone may add up to two slices: a fix slice from the milestone-close review runs without asking, an idea slice still needs the owner&rsquo;s authorisation, and a third added slice of either kind stops for the owner.</p>
         <span class="phase-gate">The owner decides &rarr; <b>approves the milestone plan, or sends it back</b></span>
       </div>
     </div>
@@ -367,7 +367,7 @@ footer{
       <div class="phase-n">10</div>
       <div class="phase-b">
         <h3>Milestone-close review</h3>
-        <p>After the last slice closes, a fresh <span class="pill llm">reviewer</span> on Opus audits the milestone&rsquo;s cumulative change against the plan&rsquo;s acceptance criteria. It covers only what no slice review could see: how slices interact, and the milestone-level criteria. If it finds something to fix, <span class="pill llm">architecture-strategist</span> proposes a <strong>fix slice</strong> under the same milestone.</p>
+        <p>After the last slice closes, a fresh <span class="pill llm">reviewer</span> on Opus audits the milestone&rsquo;s cumulative change against the plan&rsquo;s acceptance criteria. It covers only what no slice review could see: how slices interact, and the milestone-level criteria. If it finds something to fix, <span class="pill llm">architecture-strategist</span> adds a <strong>fix slice</strong> under the same milestone. Within the bound on added slices it runs without asking, and the review runs again after it; beyond the bound it waits for the owner.</p>
         <span class="phase-gate">Exit when &rarr; <b>the review is adjudicated and reported to the owner in one screen</b></span>
       </div>
     </div>
@@ -375,7 +375,7 @@ footer{
       <div class="phase-n">11</div>
       <div class="phase-b">
         <h3>The owner closes the milestone</h3>
-        <p><span class="pill lock">owner</span> reads the report, which lists every trivial resolution made inside the milestone, authorises or defers a proposed fix slice, then closes the milestone. This is the scheduled stop.</p>
+        <p><span class="pill lock">owner</span> reads the report, which lists every trivial resolution made inside the milestone and every fix slice that ran without asking, authorises or defers a fix slice beyond the bound, then closes the milestone. This is the scheduled stop.</p>
         <span class="phase-gate">Fix slice authorised &rarr; <b>it runs as any slice, then the milestone-close review runs again</b> &middot; Closed &rarr; <b>permission for the next milestone&rsquo;s plan, or, after the last milestone, <code>/close-plan</code> closes the plan</b> &middot; Dropped &rarr; <b><code>/close-plan</code> ends the plan</b></span>
       </div>
     </div>
@@ -399,7 +399,7 @@ footer{
     <h3>The verbatim slice</h3>
     <p>A slice skips the planner when all three of these hold, each checked on the page and never judged: its plan entry gives every change as exact text and says where it goes; the owner approved that text and the entry quotes the approval with its date; and it changes documents only, never code, tests, scripts or config. A coder applies the text exactly, and may re-wrap lines but not reword them. If it cannot, because the anchor is missing, appears twice or conflicts with what is there, it stops and reports. A reviewer then checks two things: that the commit is the entry&rsquo;s text and nothing else, and that the text reads right where it lands. So the strategist writes no text the owner has not approved, a coder applies it, and a reviewer who wrote neither audits it.</p>
   </div>
-  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/loop.md</code>, &ldquo;The loop&rdquo;, &ldquo;The owner's gates&rdquo; and &ldquo;Escalation triggers&rdquo;; <code>.ai-context/routing.md</code>, &ldquo;What direction approval writes&rdquo;, &ldquo;Routing&rdquo; and &ldquo;Opening a topic without assessment&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;The verbatim slice&rdquo;; <code>.ai-context/ideas/rules.md</code>.</p>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/loop.md</code>, &ldquo;The loop&rdquo;, &ldquo;The owner's gates&rdquo;, &ldquo;The bound on added slices&rdquo; and &ldquo;Escalation triggers&rdquo;; <code>.ai-context/routing.md</code>, &ldquo;What direction approval writes&rdquo;, &ldquo;Routing&rdquo; and &ldquo;Opening a topic without assessment&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;The verbatim slice&rdquo;; <code>.ai-context/ideas/rules.md</code>.</p>
 </section>
 
 <section id="safeguards">
@@ -579,7 +579,7 @@ footer{
         <strong>How it arises:</strong> happens in normal use.<br>
         <strong>What it costs:</strong> a weaker review can still read as approval, and the loop cannot yet be shown to be worth keeping.<br>
         <strong>Design or edge:</strong> edge. Counting what each agent caught and missed would not change the loop.</li>
-      <li><strong>A change of mind at a milestone stop can waste up to one milestone of agent spend.</strong> Approving a milestone&rsquo;s plan is the go for every slice in it, with no scheduled stop between slices. The escalation triggers exist to catch causes earlier.<br>
+      <li><strong>A change of mind at a milestone stop can waste up to one milestone of agent spend.</strong> Approving a milestone&rsquo;s plan is the go for every slice in it, and for up to two fix slices its milestone-close review finds, with no scheduled stop between them. The escalation triggers exist to catch causes earlier.<br>
         <strong>How it arises:</strong> happens only in an unusual but real situation: the owner changes direction after a milestone has run.<br>
         <strong>What it costs:</strong> up to one milestone of token spend, where a stop per slice would have wasted one slice.<br>
         <strong>Design or edge:</strong> design. It is the price of the milestone stop.</li>
@@ -597,7 +597,7 @@ footer{
         <strong>Design or edge:</strong> edge.</li>
     </ol>
   </div>
-  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;Where this is deliberately thin&rdquo; and &ldquo;Model assignments&rdquo;; <code>.ai-context/session-record.md</code>, &ldquo;The two-writer gap, honestly&rdquo; and &ldquo;A <code>/checkpoint</code> mid-slice&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;The owner's gates&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>.ai-context/project.json</code>; <code>.claude/settings.json</code>; <code>tests/test_settings_guard.py</code>; the repository&rsquo;s top-level README, sections 9 to 11; and the template script&rsquo;s docstring (the script is not installed in a project).</p>
+  <p class="figcap"><b>Source</b> &middot; <code>.ai-context/README.md</code>, &ldquo;Where this is deliberately thin&rdquo; and &ldquo;Model assignments&rdquo;; <code>.ai-context/session-record.md</code>, &ldquo;The two-writer gap, honestly&rdquo; and &ldquo;A <code>/checkpoint</code> mid-slice&rdquo;; <code>.ai-context/loop.md</code>, loop step 9, &ldquo;The owner's gates&rdquo;; <code>.ai-context/plans.md</code>, &ldquo;Plans in <code>tasks/</code>&rdquo;; <code>.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py</code>; <code>.ai-context/project.json</code>; <code>.claude/settings.json</code>; <code>tests/test_settings_guard.py</code>; the <code>contraccord</code> README, sections 9 to 11, which install does not copy into a project; and the template script&rsquo;s docstring (the script is not installed in a project).</p>
 </section>
 
 <section id="glossary">
@@ -610,7 +610,7 @@ footer{
       <li><strong>Checkpoint:</strong> the <code>/checkpoint</code> command, which writes the session record at one of its six occasions. When a topic ends, <code>/close-plan</code> writes the record instead.</li>
       <li><strong>Escalation trigger:</strong> one of four unscheduled stops inside a milestone: a change of direction, a critical assumption in analysis work, anything unexpected that is more than trivial, or a decision the owner keeps.</li>
       <li><strong>Fix round:</strong> a coder pass that addresses review findings; part of the same slice, against the same kickoff.</li>
-      <li><strong>Fix slice:</strong> a slice the strategist proposes under a milestone when its milestone-close review finds something to fix; the owner authorises or defers it.</li>
+      <li><strong>Fix slice:</strong> a slice the strategist adds under a milestone when its milestone-close review finds something to fix. Within the bound on added slices it runs without asking; beyond it, the owner authorises or defers it.</li>
       <li><strong>Kickoff:</strong> one slice&rsquo;s contract, written by a planner and adjudicated by the strategist: scope, files, verification and mutations.</li>
       <li><strong>Main session / subagent:</strong> the conversation the owner has open, versus an agent it starts for one job, which reports once and ends.</li>
       <li><strong>Milestone:</strong> a group of slices with its own plan, approved by the owner and closed by the owner after a milestone-close review.</li>

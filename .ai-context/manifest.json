@@ -14,7 +14,7 @@
     },
     ".ai-context/loop.md": {
       "protected": false,
-      "sha256": "bbac195293952510aceeaaea6ca0c67c9dd139af57c8cbae9d0902dfff0b1230"
+      "sha256": "a641d09d018e8abe93449d1d8abce1356f3a567f9014460a3f66c171bd4da2e6"
     },
     ".ai-context/plans.md": {
       "protected": false,
@@ -34,7 +34,7 @@
     },
     ".ai-context/templates/index.md": {
       "protected": false,
-      "sha256": "55a698f10a834aa712a220a30bcc9506834b08b875e6beed975ffbcaa0db5b45"
+      "sha256": "fbef926b7a0ffe88dac9d8058578e214103af09640aeec1b50fdbb4b12e2f0c5"
     },
     ".ai-context/templates/kickoff.md": {
       "protected": false,
@@ -42,7 +42,7 @@
     },
     ".ai-context/templates/plan.md": {
       "protected": false,
-      "sha256": "ad6d4bd169bbb413fd0bda301ab6d060a001d2580b0e9db345fccc0eeaa8d25e"
+      "sha256": "ec6a7619cb7aba3c7aec938f3114ac78500fa921fa26b9b0b73a3e280667e957"
     },
     ".ai-context/templates/terminology.md": {
       "protected": false,
@@ -130,7 +130,7 @@
     },
     "docs/contraccord.html": {
       "protected": false,
-      "sha256": "739a111b5a407a4b5ddd3a3d7c18d0f461a5d7e99145ff4ce7d3d485dd01334c"
+      "sha256": "14a92a317039973d04c9342eae00ca4309c4a795fcfbe1fce944483cc53789a1"
     },
     "tests/test_approved_tools.py": {
       "protected": true,
@@ -187,6 +187,10 @@
     "tests/test_settings_guard.py": {
       "protected": true,
       "sha256": "9cf6f9825820084634dc7651785322f238bf4cd6e6dd65bd3676e39b7745e0c9"
+    },
+    "tests/test_slice_bound.py": {
+      "protected": true,
+      "sha256": "7c405878203dcfddeb5c7c7003a95309f30440dda198df76205905bd37eb5b2f"
     },
     "tests/test_strategist_edit_guard.py": {
       "protected": true,

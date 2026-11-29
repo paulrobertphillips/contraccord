@@ -66,8 +66,10 @@ are none, write "None"._
 
 ## Recommended stopping rule
 _When the plan stops even if milestones remain: the goal is met early, a measurement removes the
-reason for the plan, the cost passes `<bound>`, or a finding needs the owner. Where no cost bound is
-set, write "no bound set" and the reason._
+reason for the plan, or a finding needs the owner. Keep the cost bound line below as written: no
+plan sets a bound of its own._
+
+Cost bound: per milestone, as loop step 9, "The bound on added slices" states.
 
 _A stop brought to the owner states the three things in `.ai-context/templates/writing.md`, "Every
 problem, risk or escalation", for the finding or measurement that fired it._

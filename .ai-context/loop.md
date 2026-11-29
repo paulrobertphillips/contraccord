@@ -117,16 +117,21 @@
      For a verbatim slice, what it releases is the coder, once the slice's go is recorded.
    - **At a milestone boundary.** After the last slice closes, the architecture-strategist
      deploys the milestone-close review (loop step 7). Once that review is adjudicated, it reports to
-     the owner in one screen, listing every trivial resolution recorded in that milestone's kickoffs
-     and in its `plan.md`, and **waits**, having run `/checkpoint <topic> milestone close` before the report. The milestone's
+     the owner in one screen, unless the review found something a fix slice within the bound below
+     can fix: that fix slice runs first, and the report waits for the review's next run. The report
+     lists every trivial resolution recorded in that milestone's kickoffs and in its `plan.md`, and
+     every fix slice that ran without asking. The architecture-strategist then **waits**, having run
+     `/checkpoint <topic> milestone close` before the report. The milestone's
      close is the owner's scheduled stop. The session that receives the owner's close runs it again,
      or runs `/close-plan <topic> plan close` when that was the last milestone, and that command
      makes the close's writes (`.claude/commands/checkpoint.md`, "Occasions";
      `.claude/commands/close-plan.md`, "Occasions").
    - **When the milestone-close review finds something to fix.** The
-     architecture-strategist adds that fix slice to the milestone's `plan.md`, proposed, under the
-     next free number (`.ai-context/templates/plan.md`, "Slices"), and reports it at the milestone
-     stop above, where the owner authorises it or defers it.
+     architecture-strategist adds that fix slice to the milestone's `plan.md` under the next free
+     number (`.ai-context/templates/plan.md`, "Slices"). Within the bound on added slices below, it
+     runs without asking: the owner's approval of `plan.md` is its go, and it runs as an authorised
+     fix slice does. Beyond the bound, it is added proposed and reported at the milestone stop
+     above, where the owner authorises it or defers it.
      - **Deferred:** each of its items becomes a row in `plan.md`'s Deferred or follow-on work,
        with its trigger, and the milestone's close stays the owner's, with the criteria the review
        failed recorded as failing in its `## Adjudication`.
@@ -139,6 +144,17 @@
      and the owner authorises it; it is then recorded there and runs as any slice does. Triage never
      routes an idea there. The route, and its added-milestone form, is defined once, in `.ai-context/routing.md`,
      "Small work".
+   - **The bound on added slices.** Each milestone's `plan.md` states N, its number of planned
+     slices, and the owner sees N when approving it. N changes only by an amendment to `plan.md`
+     that the owner approves. Beyond N the milestone may add up to two slices, fix slices and idea
+     slices together. A fix slice within those two runs without asking, and the milestone-close
+     report lists it. An idea slice within them still needs the owner's authorisation, because it
+     changes scope. A third added slice, and each after it, of either kind, is a stop: the
+     architecture-strategist reports it to the owner with the count and why, at the milestone stop
+     above for a fix slice and when it proposes an idea slice, and waits. Fix rounds are not
+     counted; development principle 1 governs them. Nearing the bound never changes a slice's
+     scope, a review's verdict or whether a fix round runs: work that needs more slices stops and
+     goes to the owner.
    - **A plan in the older `stepNN` layout** stops at every step boundary, because its Step is a
      milestone (`.ai-context/templates/terminology.md`).
 
@@ -206,7 +222,8 @@
      A verbatim slice has no kickoff, so its trivial resolutions are recorded in its subsection of
      `plan.md`'s `## Adjudication`, which the milestone-close report already lists from.
 
-   The go is bounded by the slices an approved `plan.md` lists. An earlier rule ran the loop until
+   The go is bounded by the slices an approved `plan.md` lists, and by the fix slices the bound on
+   added slices lets run without asking. An earlier rule ran the loop until
    the plan was done, and sessions then ran until a rate limit rather than to a reportable point.
    Every slice boundary still runs `/checkpoint`, so a session that ends at a limit ends at a
    recorded point.
