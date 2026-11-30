@@ -42,6 +42,12 @@ PY = ".venv/Scripts/python.exe"
 CHECKS = ("_check_files", "_check_settings", "_check_project", "_check_interpreter")
 LOOP = ".ai-context/loop.md"
 CODER = ".claude/agents/coder.md"
+# Read from the template's own ignore file, so a line added there needs no change here.
+TEMPLATE_PATTERNS = [
+    line.strip()
+    for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.strip().startswith("#")
+]
 
 
 def _clear_git_environment(monkeypatch):
@@ -178,9 +184,10 @@ def test_install_into_an_empty_repository(tmp_path, capsys):
     assert (target / T.SETTINGS).read_bytes() == (
         json.dumps(_template_settings(), indent=2) + "\n"
     ).encode("utf-8")
-    assert (target / T.GITIGNORE).read_bytes() == (
-        b"tasks/\n__pycache__/\n.pytest_cache/\n.venv/\n.claude/settings.local.json\n"
-    )
+    assert TEMPLATE_PATTERNS
+    assert (target / T.GITIGNORE).read_bytes() == "".join(
+        p + "\n" for p in TEMPLATE_PATTERNS
+    ).encode("utf-8")
     written = json.loads((target / T.RECORD).read_text(encoding="utf-8"))
     assert written.pop("added")
     assert written == json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
@@ -302,10 +309,9 @@ def test_install_into_an_existing_project(tmp_path, capsys):
     assert json.loads((target / T.SETTINGS).read_bytes()) == EXPECTED_MERGED
     for rel in ("CLAUDE.md", "pytest.ini", T.PROJECT, "tests/test_own.py"):
         assert (target / rel).read_bytes() == before[rel], rel
-    assert (target / T.GITIGNORE).read_bytes() == (
-        b"# own comment\n.venv/\ntasks/\n__pycache__/\n.pytest_cache/\n"
-        b".claude/settings.local.json\n"
-    )
+    assert (target / T.GITIGNORE).read_bytes() == b"# own comment\n.venv/\n" + "".join(
+        p + "\n" for p in TEMPLATE_PATTERNS if p != ".venv/"
+    ).encode("utf-8")
     assert (target / T.MARKER).exists()
 
 
@@ -830,15 +836,17 @@ def test_classify_refuses_a_path_in_two_classes(monkeypatch):
 def test_the_walk_sorts_by_code_point(tmp_path):
     """Breaks if the walk keeps the filesystem's order: the manifest would list the same tree in
     a different order on another machine, and the same version would give two records."""
+    _put(tmp_path, ".gitignore", "tasks/\n")
     _put(tmp_path, "a.md", "a")
     _put(tmp_path, "B.md", "b")
 
-    assert T.walk(tmp_path) == ["B.md", "a.md"]
+    assert T.walk(tmp_path) == [".gitignore", "B.md", "a.md"]
 
 
 def test_the_manifest_file_layout(tmp_path):
     """Breaks if the manifest's indentation or key order changes: the record would differ byte
     for byte from the committed one and the stale-manifest test would fail on every machine."""
+    _put(tmp_path, ".gitignore", "tasks/\n")
     _put(tmp_path, "a.md", b"hi\n")
     (tmp_path / ".ai-context").mkdir()
 
@@ -857,10 +865,11 @@ def test_the_manifest_file_layout(tmp_path):
 def test_the_walk_skips_a_git_file(tmp_path):
     """Breaks if a `.git` file (a worktree's pointer, not a folder) is listed: it would be
     installed as a managed file and point the project at the template's repository."""
+    _put(tmp_path, ".gitignore", "tasks/\n")
     _put(tmp_path, ".git", "gitdir: elsewhere")
     _put(tmp_path, "a.md", "a")
 
-    assert T.walk(tmp_path) == ["a.md"]
+    assert T.walk(tmp_path) == [".gitignore", "a.md"]
 
 
 def test_a_lone_carriage_return_is_content(tmp_path):
@@ -877,6 +886,7 @@ def test_a_lone_carriage_return_is_content(tmp_path):
 def test_the_manifest_leaves_out_template_only_tests(tmp_path):
     """Breaks if a template-only test is listed as managed: install would copy it into a project
     where it fails against the project's own tree."""
+    _put(tmp_path, ".gitignore", "tasks/\n")
     _put(tmp_path, "tests/test_template_z.py", "x")
     _put(tmp_path, "tests/test_y.py", "y")
 

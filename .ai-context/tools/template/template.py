@@ -103,10 +103,18 @@ and any other checkout of one commit give one answer. Known limit: two files tha
 line endings are the same file to the manifest, and so is a binary file that differs only where it
 holds a CRLF against an LF.
 
-The walk reads the working tree, minus `.git` and the ignore lists below, and does not ask git for
-the tracked list: inside an exported copy of the template that sits under another repository, git
-answers from the outer one and returns nothing without an error. A file in the tree that git does
-not track is listed as managed, and the manifest test then fails in the next fresh checkout.
+The walk reads the working tree, minus `.git` and what the template's own `.gitignore` lists, read
+from the file and not from git. It does not ask git for the tracked list: inside an exported copy
+of the template that sits under another repository, git answers from the outer one and returns
+nothing without an error (measured: 0 files, exit 0), and outside any repository it fails. It reads
+three forms of line: a folder name at any depth (`tasks/`, never a file of that name), a name at
+any depth, file or folder (`Thumbs.db`), and a path from the root (`.claude/settings.local.json`),
+which covers that path and what is under it. Any other line (a negation, a wildcard, a leading
+`/`, a backslash) is refused by naming it. A missing `.gitignore`, one with no pattern, and a
+`.gitignore` below the root are refused too. It does not read `.git/info/exclude` or a user's
+global excludes, so the manifest is the same on every host. Its limit: for the forms it reads it
+follows git's rules as stated here, and no test compares it with git. A file in the tree that git
+does not track is listed as managed, and the manifest test then fails in the next fresh checkout.
 
 Standard library only.
 """
@@ -151,28 +159,55 @@ READER = ".ai-context/tools/project-settings/project_settings.py"
 # A template-only test is named so, to be covered without a list to edit.
 NOT_SHIPPED_TEST_PREFIX = "tests/test_template_"
 
-# What the walk skips besides `.git`. A test holds these equal to the template's ignore file.
-IGNORED_DIRS = ("tasks", "__pycache__", ".pytest_cache", ".venv")
-IGNORED_PATHS = (".claude/settings.local.json",)
-
-
-def _skipped_dir(name):
-    return name == ".git" or name in IGNORED_DIRS
+def ignore_rules(root):
+    """What the root's `.gitignore` tells the walk to skip, as three sets: folder names at any
+    depth (`tasks/`), names at any depth, file or folder (`Thumbs.db`), and paths from the root
+    (`.claude/settings.local.json`). A line it cannot read stops it, naming the line."""
+    path = Path(root) / GITIGNORE
+    if not path.is_file():
+        raise ValueError(f"{path} is missing: the walk takes what to skip from it")
+    folders, names, paths = set(), set(), set()
+    for line in path.read_bytes().decode("utf-8").split("\n"):
+        pattern = line.strip()
+        if not pattern or pattern.startswith("#"):
+            continue
+        if any(c in pattern for c in "!*?[\\") or pattern.startswith("/"):
+            raise ValueError(f"{path}: the walk cannot read the line {pattern!r}")
+        body = pattern.rstrip("/")
+        if "/" in body:
+            paths.add(body)
+        elif pattern.endswith("/"):
+            folders.add(body)
+        else:
+            names.add(body)
+    if not (folders or names or paths):
+        raise ValueError(f"{path} lists no pattern")
+    return folders, names, paths
 
 
 def walk(root):
-    """Every file under `root` as a sorted POSIX relative path, minus what is not shipped by
-    nature: `.git`, the ignored directories at any depth and the ignored paths."""
+    """Every file under `root` as a sorted POSIX relative path, minus `.git` and what the root's
+    `.gitignore` lists."""
     root = Path(root)
+    folders, names, paths = ignore_rules(root)
     found = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not _skipped_dir(d)]
+        base = Path(dirpath)
+        kept = []
+        for d in dirnames:
+            rel = (base / d).relative_to(root).as_posix()
+            if d == ".git" or d in folders or d in names or rel in paths:
+                continue
+            kept.append(d)
+        dirnames[:] = kept
         for name in filenames:
-            if name == ".git":
+            if name == ".git" or name in names:
                 continue
-            rel = (Path(dirpath) / name).relative_to(root).as_posix()
-            if rel in IGNORED_PATHS:
+            rel = (base / name).relative_to(root).as_posix()
+            if rel in paths:
                 continue
+            if name == GITIGNORE and base != root:
+                raise ValueError(f"{rel}: the walk reads only the root's {GITIGNORE}")
             found.append(rel)
     return sorted(found)
 

@@ -104,20 +104,101 @@ def test_the_classes_are_the_plans():
     assert T.NOT_SHIPPED_TEST_PREFIX == "tests/test_template_"
 
 
-def test_the_walk_skips_what_the_gitignore_lists():
-    """The walk's skip lists stand in for the ignore file. If the two differ, the walk lists a
-    file git ignores (or skips one it tracks) and the manifest describes another template."""
-    lines = {
+def test_the_walk_skips_what_the_gitignore_lists(tmp_path):
+    """The template's `.gitignore` is the only list of what the walk skips. If the walk lists a
+    file a line of the real file covers, a cache, scratch or a user's settings reach the manifest
+    and every project. `tasks/` must stay listed: it holds the plans and the session log, which
+    must never ship. `.claude/settings.local.json` must stay listed: it is one person's own
+    settings. Removing either turns this red, by name; every other line can come and go."""
+    real = REPO / ".gitignore"
+    patterns = [
         line.strip()
-        for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+        for line in real.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.strip().startswith("#")
-    }
-    walked_side = {d + "/" for d in T.IGNORED_DIRS} | set(T.IGNORED_PATHS)
-    assert lines == walked_side, (
-        f"only in .gitignore: {sorted(lines - walked_side)}; "
-        f"only in the walk's lists: {sorted(walked_side - lines)}"
+    ]
+    assert patterns
+    assert "tasks/" in patterns
+    assert ".claude/settings.local.json" in patterns
+    for index, pattern in enumerate(patterns):
+        root = tmp_path / str(index)
+        _write(root, ".gitignore", real.read_bytes())
+        body = pattern.rstrip("/")
+        if "/" in body:
+            _write(root, body if not pattern.endswith("/") else body + "/p.md")
+        elif pattern.endswith("/"):
+            _write(root, body + "/p.md")
+            _write(root, "deep/" + body + "/p.md")
+        else:
+            _write(root, body)
+            _write(root, "deep/" + body)
+        _write(root, "kept.md")
+        assert T.walk(root) == [".gitignore", "kept.md"], pattern
+
+
+def test_the_walk_takes_its_skips_from_the_gitignore(tmp_path):
+    """Breaks if the walk takes its skips from anything but the file (a hand-kept list, or one
+    kept as well), or reads a form wrongly: a folder form skips a folder at any depth and never a
+    file of that name, a name form skips a file or a folder at any depth, and a path form skips
+    that path from the root only, and what is under it."""
+    _write(
+        tmp_path,
+        ".gitignore",
+        b"# a comment naming tasks/ and *.log\nplanted-dir/\nplanted-name\n"
+        b"sub/planted-path.md\nsub/planted-folder/\n",
     )
-    assert ".claude/settings.local.json" in lines
+    for rel in (
+        "planted-dir/a.md",
+        "x/planted-dir/b.md",
+        "z/planted-dir",
+        "planted-name",
+        "q/planted-name/c.md",
+        "sub/planted-path.md",
+        "other/sub/planted-path.md",
+        "sub/planted-folder/d.md",
+        "tasks/t.md",
+        "keep.md",
+    ):
+        _write(tmp_path, rel)
+    assert T.walk(tmp_path) == [
+        ".gitignore",
+        "keep.md",
+        "other/sub/planted-path.md",
+        "tasks/t.md",
+        "z/planted-dir",
+    ]
+
+
+@pytest.mark.parametrize("line", ["!keep.md", "*.log", "a?.md", "[ab].md", "/rooted/", "a\\#b"])
+def test_the_walk_refuses_a_line_it_cannot_read(tmp_path, line):
+    """Breaks if a line the walk cannot read (a negation, a wildcard, a leading slash, an
+    escape) is read as something else: the walk would ship or skip files the owner meant the
+    other way, and the manifest would describe another template."""
+    _write(tmp_path, ".gitignore", ("tasks/\n" + line + "\n").encode("utf-8"))
+    with pytest.raises(ValueError, match="cannot read the line") as err:
+        T.walk(tmp_path)
+    assert repr(line) in str(err.value)
+
+
+@pytest.mark.parametrize("case", ["missing", "comments and blank lines only"])
+def test_the_walk_refuses_a_gitignore_with_no_pattern(tmp_path, case):
+    """Breaks if a missing or empty ignore list lets the walk ship every cache and scratch
+    folder: the manifest would list them and every project would receive them."""
+    if case == "missing":
+        match = "is missing"
+    else:
+        _write(tmp_path, ".gitignore", b"# only a comment, with * and ! in it\n\n   \n")
+        match = "lists no pattern"
+    with pytest.raises(ValueError, match=match):
+        T.walk(tmp_path)
+
+
+def test_the_walk_refuses_a_nested_gitignore(tmp_path):
+    """Breaks if a `.gitignore` below the root is silently disobeyed: the walk reads only the
+    root's, so a nested one would hide nothing and its owner would think it did."""
+    _write(tmp_path, ".gitignore", b"tasks/\n")
+    _write(tmp_path, "docs/.gitignore", b"x\n")
+    with pytest.raises(ValueError, match="reads only the root's"):
+        T.walk(tmp_path)
 
 
 def test_the_version_is_three_numbers():
@@ -169,6 +250,7 @@ def test_crlf_and_lf_give_one_checksum(tmp_path):
 def test_the_walk_lists_exactly_the_shipped_tree(tmp_path):
     """The walk must skip git's folder, the ignored folders at any depth and the ignored paths,
     and nothing else; otherwise caches or a user's settings reach the manifest."""
+    _write(tmp_path, ".gitignore", b"tasks/\n__pycache__/\n.claude/settings.local.json\n")
     for rel in (
         ".git/config",
         "tasks/x.md",
@@ -178,7 +260,7 @@ def test_the_walk_lists_exactly_the_shipped_tree(tmp_path):
         "tests/t.py",
     ):
         _write(tmp_path, rel)
-    assert T.walk(tmp_path) == ["a.md", "tests/t.py"]
+    assert T.walk(tmp_path) == [".gitignore", "a.md", "tests/t.py"]
 
 
 def test_the_manifest_lists_managed_files_only(tmp_path):
@@ -208,6 +290,7 @@ def test_the_manifest_lists_managed_files_only(tmp_path):
 def test_the_manifest_command_writes_the_manifest(tmp_path, capsys):
     """The command is how the record is made; if it builds but does not write, the committed
     manifest goes stale unnoticed."""
+    _write(tmp_path, ".gitignore", b"tasks/\n")
     _write(tmp_path, "docs/page.html")
     (tmp_path / ".ai-context").mkdir()
     assert T.main(["manifest"], root=tmp_path) == 0

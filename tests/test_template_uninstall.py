@@ -324,12 +324,11 @@ OWN = {
     T.SETTINGS: _dump(EXISTING_SETTINGS),
 }
 
+# Read from the template's own ignore file, so a line added there needs no change here.
 TEMPLATE_PATTERNS = [
-    "tasks/",
-    "__pycache__/",
-    ".pytest_cache/",
-    ".venv/",
-    ".claude/settings.local.json",
+    line.strip()
+    for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.strip().startswith("#")
 ]
 
 
@@ -361,7 +360,7 @@ def test_install_records_what_it_added_to_an_empty_repository(tmp_path, capsys):
     }
     assert len(record["added"]["settings"]["env"]) == 4
     assert len(record["added"]["settings"]["deny"]) == 7
-    assert len(record["added"]["gitignore"]["lines"]) == 5
+    assert len(record["added"]["gitignore"]["lines"]) == len(TEMPLATE_PATTERNS) >= 1
     without = {key: value for key, value in record.items() if key != "added"}
     assert without == json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
     assert (target / T.RECORD).read_bytes() == (
@@ -926,7 +925,7 @@ def test_a_removed_ignore_line_names_what_it_no_longer_ignores(tmp_path, capsys)
     uncovered = {
         line[len("leave "):-len(suffix)] for line in out.out.splitlines() if line.endswith(suffix)
     }
-    assert uncovered == {"tasks/", ".venv/"}
+    assert uncovered == {p for p in ("tasks/", ".venv/") if p in TEMPLATE_PATTERNS}
 
 
 # ---- dry run ----------------------------------------------------------------------
