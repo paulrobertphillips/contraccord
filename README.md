@@ -306,7 +306,7 @@ an approval; `invariants_heading`, the heading in `CLAUDE.md` that opens your in
 * Claude Code, which loads the agents, commands, hooks and permission rules from `.claude/`.
 * Python 3 with pytest. The tests and the tools use only pytest and the standard library. Used with
   Python 3.14.
-* git. Install and uninstall call it to check that your project is a clean work tree.
+* git. Install and uninstall call it to check that your project is a clean work tree. The suite lists the files it scans with git, so it runs only in a git work tree.
 * Windows. The tests and the install, update and uninstall commands have been run on Windows
   only; macOS and Linux are untested. The hooks run the interpreter named in
   `.ai-context/project.json`, which ships with a Windows path. [Adopting it](#10-adopting-it)

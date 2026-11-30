@@ -134,7 +134,7 @@
     },
     "tests/test_approved_tools.py": {
       "protected": true,
-      "sha256": "9d9092b5598fd663fc33535f7761279e2e178521a2088ffff2302161351c22ec"
+      "sha256": "68a6f00878ac10cfb39601f9c74bfabff794835add687d0b97349ae9a79568ce"
     },
     "tests/test_cost_state_reader.py": {
       "protected": true,
@@ -162,7 +162,7 @@
     },
     "tests/test_docs_integrity.py": {
       "protected": true,
-      "sha256": "daabffb61017bf77c4befbb35ea2d23fa3dbd08b15526fd5c16d1ad6b83a0250"
+      "sha256": "6026719366a695cf441913982b7e9f54686067ea52fd4ea8ff7e7cf3e3ee4dc6"
     },
     "tests/test_git_deny_rules.py": {
       "protected": true,

@@ -39,7 +39,7 @@ green. Nothing here should be read as covering it.
 Two more limits. H walks only the instruction surface, `.claude/`,
 `.ai-context/` and the root `CLAUDE.md` (`NAMING_SCOPE`): `docs/`, code
 and tests are outside it by the owner's direction, so a document about the system
-may name the list. `tasks/` is outside too (the docs-integrity walk skips it),
+may name the list. `tasks/` is outside it too,
 so a brief that names the list is not caught there. And a placeholder
 mid-command (`x.py <topic> --flag`) cuts the
 literal prefix at the first `<`, so the rule allows the command without the
@@ -68,9 +68,9 @@ from pathlib import Path
 
 import pytest
 
-# The same walk as the control-character guard, plus .json (settings files can
+# The control-character guard's suffixes, plus .json (settings files can
 # name the list too). Imported rather than copied so the two cannot drift.
-from test_docs_integrity import SKIP_DIRS, TEXT_SUFFIXES
+from test_docs_integrity import TEXT_SUFFIXES
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 APPROVED_REL = ".ai-context/tools/APPROVED.md"
@@ -280,8 +280,6 @@ def reference_errors(root: Path) -> list[str]:
         if not path.is_file() or path.suffix.lower() not in suffixes:
             continue
         rel_parts = path.relative_to(root).parts
-        if SKIP_DIRS & set(rel_parts):
-            continue
         rel = "/".join(rel_parts)
         if rel in NAMING_WHITELIST:
             continue
