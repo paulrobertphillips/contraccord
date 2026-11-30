@@ -72,6 +72,10 @@
       "protected": false,
       "sha256": "080b2b60ecb26d6f1d6bc6539661a13c548bc27e1deed60a120b48d88a759873"
     },
+    ".ai-context/tools/start-up/inventory.py": {
+      "protected": false,
+      "sha256": "42c03555846c4b35d47f9c6e126146c36fa75925dced62b0f3b51cc21b4ce8a0"
+    },
     ".ai-context/tools/strategist-edit-guard/strategist_edit_guard.py": {
       "protected": true,
       "sha256": "567e401f5b5f0c6ee8a2b6418e8dd06a4d17eeef89d955fe2dc884fc2439196a"
@@ -191,6 +195,10 @@
     "tests/test_slice_bound.py": {
       "protected": true,
       "sha256": "7c405878203dcfddeb5c7c7003a95309f30440dda198df76205905bd37eb5b2f"
+    },
+    "tests/test_start_up_inventory.py": {
+      "protected": true,
+      "sha256": "35b8f7f732e2fba7530b2e3caeda29249e83723dd5b1df61a1862536e6be62c5"
     },
     "tests/test_strategist_edit_guard.py": {
       "protected": true,
