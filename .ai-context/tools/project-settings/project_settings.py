@@ -31,7 +31,10 @@ its own module up in `sys.modules`, which a plain load has not filled, and the l
 with `AttributeError`, outside `ProjectSettingsError`.
 
 Every failure `load()` knows about raises `ProjectSettingsError`, so a consumer can refuse on one
-narrow exception instead of a catch-all.
+narrow exception instead of a catch-all. `parse(raw, shown)` runs every check `load()` runs on bytes
+already in hand, with `shown` standing where the path stands in each message; `load()` is the read
+plus `parse`, so a consumer that checks proposed settings before writing them gets the same
+refusals.
 
 Limits: `code_dirs` and the three text values are checked for type only; a trailing slash, a space
 in the interpreter, or a duplicated JSON key (which keeps the last value) all pass, and each
@@ -73,6 +76,10 @@ def load(path: Path = DEFAULT_PATH) -> ProjectSettings:
     except OSError as e:
         raise ProjectSettingsError(f"project settings: cannot read {shown}") from e
 
+    return parse(raw, shown)
+
+
+def parse(raw: bytes, shown: str) -> ProjectSettings:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as e:
