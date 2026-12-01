@@ -1145,19 +1145,34 @@ def test_the_path_roots_are_the_development_directories_and_the_settings_code_di
 
     Ignore `code_dirs` and the planted folders' lines go unread; read a folder beside the settings'
     own, the fixture's or this repository's, and its line is reported; drop a development
-    directory and its line goes unread; skip escaping and `libXcore` matches `lib.core`. This
-    repository's folders are read from its settings deliberately, so that they are not written here.
+    directory and its line goes unread; skip escaping and the dot in the planted dotted name
+    matches the `X` in its sibling's line. This repository's folders are read from its settings
+    deliberately, so that they are not written here.
+
+    Every one of this repository's folders is a line, because the planted names are built longer
+    than the longest of them and so cannot be one of them, whatever a project names; and the reader
+    refuses an empty `code_dirs`, so at least one such line is always there. Planted names chosen
+    by hand could not promise that: `src` was one, and in a project whose only code folder was
+    `src` this test kept no line of that project's and passed with the check reading its folders
+    beside the planted ones.
+
+    Two known limits. A folder of this repository that is a development directory, or lies under
+    one, is read through that directory, so its line is reported and this test fails unmutated,
+    naming the path. And a folder whose name holds what the check skips as a pattern (`<`, `*`,
+    `{`, `NN` or three dots) gives a line the check never reads, so for that folder this test
+    cannot see it read beside the planted ones.
     """
-    planted = ["src", "lib.core"]
-    this_repository = [d for d in READER.load(REPO / SETTINGS_REL).code_dirs if d not in planted]
+    this_repository = READER.load(REPO / SETTINGS_REL).code_dirs
+    stem = "planted" + "x" * max(len(d) for d in this_repository)
+    planted = [stem, stem + ".core"]
     lines = [
         ".ai-context/gone.md",
         ".claude/gone.md",
         "docs/gone.md",
         ".resources/gone.md",
-        "src/gone.py",
-        "lib.core/gone.py",
-        "libXcore/gone.py",
+        stem + "/gone.py",
+        stem + ".core/gone.py",
+        stem + "Xcore/gone.py",
         "scripts/gone.py",
         *(d + "/gone.py" for d in this_repository),
     ]

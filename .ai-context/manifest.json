@@ -166,7 +166,7 @@
     },
     "tests/test_doc_references.py": {
       "protected": true,
-      "sha256": "e4d542a0e1ae81bae8cede8691be1f4f418f269065e610ffad4c9fe413e9a55c"
+      "sha256": "935d98ad26be5d7fee79be0190f68735de1c5e0e3fd5627760925dcae0ae0d6c"
     },
     "tests/test_docs_integrity.py": {
       "protected": true,
