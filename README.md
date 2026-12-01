@@ -377,8 +377,9 @@ asks for a yes. Anything but a yes, an empty answer, an interpreter it cannot fi
 a backslash stops it with nothing written. On a yes it writes the seed `.ai-context/project.json`
 naming your answer. Only the virtual environments at the top of your project are listed. If your
 project already has its own `.ai-context/project.json` naming an interpreter that is missing,
-install asks nothing and stops: it never changes that file. Run any other way, such as from a
-script, install asks nothing and checks the interpreter after writing.
+install asks nothing and stops: it never changes that file. Run any other way, such as with its
+input or output redirected, or from an agent's shell, install asks nothing and checks the
+interpreter after writing.
 
 ### Install
 

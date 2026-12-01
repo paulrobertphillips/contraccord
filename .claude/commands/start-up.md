@@ -33,9 +33,10 @@ Argument: `$ARGUMENTS`
    Name each value you propose as the owner's to approve, with its source: a file you read, an
    inventory fact, or his answer. The fixed rules:
    - **`interpreter`:** copied unchanged from the current `.ai-context/project.json`. Never proposed
-     differently: the writer refuses a change, and the interpreter is set at install. If the
-     inventory shows no virtual environment at that path, say so and stop: the owner fixes it at
-     install, not here.
+     differently: the writer refuses a change, and the interpreter is set at install. If it is a
+     path inside the project and the inventory shows no virtual environment there, say so and
+     stop: the owner fixes it at install, not here. A command on the path or an absolute path is
+     not checked here; step 11's suite run shows one that does not work.
    - **`approver`:** the name the owner gives. Before using it, check it against the writer's rule,
      the regex `[^\x00-\x20,|]+(?: [^\x00-\x20,|]+)*`: words of no space, comma, pipe or control
      character, joined by single spaces.
@@ -92,5 +93,5 @@ Argument: `$ARGUMENTS`
 - It never runs `--approve`.
 - It never edits `.ai-context/project.json`, the approved-tools list or `.claude/settings.json`.
 - It never proposes a changed interpreter or a folder that does not exist.
-- It never reads a file the inventory did not flag, beyond the two named in step 4.
+- It never reads a file the inventory did not flag, beyond those steps 2, 4 and 7 name.
 - It never commits.
