@@ -399,9 +399,13 @@ only with your approval. Update prints the exact diff and stops; you re-run it w
 protected change also stops the run.
 
 Update merges the settings and `.gitignore` again, as install does. It never writes a seed,
-`.ai-context/project.json` or `allow`, and never deletes: a file the template no longer manages,
-and a settings entry install added that the template no longer carries, are listed and left in
-place. It refuses a project whose recorded version is newer than the template's.
+`.ai-context/project.json` or `allow`. It deletes one kind of thing only: a hook group that
+install or update added and you have not changed, when the template's hooks for that event
+and matcher are no longer all in your settings, as after you change the interpreter; the
+template's group then replaces it, at the end of that event's list. A file the template no
+longer manages, and any other settings entry install added that the template no longer
+carries, are listed and left in place. It refuses a project whose recorded version is newer
+than the template's.
 
 ### Removing it
 

@@ -26,13 +26,26 @@ settings, interpreter) and only if all pass writes the marker `.ai-context/insta
 failed check exits 3 with no marker; the record is already there, so a second install refuses. It
 never runs a git write and never runs the suite.
 
+Run from a terminal (stdin and stdout both terminals), install checks the interpreter before it
+writes. If the project has no `.ai-context/project.json` of its own and the seed's interpreter is
+neither a file in the target nor a command on the path, it lists the virtual environments at the
+top of the target, asks which interpreter to use, shows the change and goes on only on a yes; it
+then writes the seed `project.json` naming that interpreter. An empty answer, the end of input, a
+backslash, an interpreter not found or any answer but yes refuses with exit 1 and nothing written.
+A project's own `project.json` naming a missing interpreter is refused the same way, without a
+question: install never changes it. Run any other way, nothing is asked and the interpreter is
+checked after writing, as above. Limits of the step: only top-level virtual environments are
+listed; a pseudo-terminal whose input never closes would wait for an answer; the answer's shape
+is checked only for being empty and for a backslash.
+
 The record's `added` section says what install put into the project's own files, so that
 uninstall takes back only that: `seeds` (each seed copied, with its checksum), `settings` (`whole`
 when install wrote the file because the project had none; `agent`; the `env` keys, the deny
 entries and the hook groups it appended), `gitignore` (`whole`, and the lines appended) and `held`
 (each managed path the project already held with the template's checksum, which install therefore
 did not write). The template's own manifest never has it. Update adds to it and never removes from
-it: it also adds a path it newly manages that the project already held.
+it, except a hook group it replaced (below): it also adds a path it newly manages that the project
+already held.
 
 `update` brings a project that installed the template up to this copy of it, and finishes an
 install that failed partway. It decides every file before it writes any, so a stop leaves the
@@ -50,12 +63,19 @@ bytes would change something: the managed files, the merged settings, the ignore
 record (the template's manifest plus `added`, the old `added` with this run's additions), and
 last, after the same four checks install runs, the marker. A failed check exits 3 with no marker;
 a re-run finishes an interrupted update. Seeds, `.ai-context/project.json` and
-`permissions.allow` are never written, and nothing is deleted: a path the template no longer
-manages is listed and left in place, and so is a recorded settings entry the template dropped,
-which is named (`no longer in the template, not removed`).
+`permissions.allow` are never written. It deletes one kind of thing only: a hook group that install
+or update added and the project has not changed, when the template's hooks for that event and
+matcher are no longer all in the project's settings, as after the project changes its interpreter;
+the template's group then replaces it, at the end of that event's list, and the record drops the
+old one. Nothing else is deleted: a path the template no longer manages is listed and left in
+place, and so is any other recorded settings entry the template dropped, which is named (`no
+longer in the template, not removed`).
 
 Limits of update. It cannot tell a folder that never installed the template from a failed install
-with no record, so it needs no git work tree and does not check one. A repair never writes a seed:
+with no record, so it needs no git work tree and does not check one. A hook group the project
+edited is left, and the new one is added beside it, as before. A project already doubled by an
+earlier update is not healed: the merge then adds nothing, so nothing is replaced. A repair never
+writes a seed:
 a failed install that lacks one is finished by reverting it with git and installing again, and an
 install that failed before its record leaves no `added`, so uninstall later leaves what that
 install added. Settings are re-serialised with a two-space indent whenever update adds an entry
@@ -503,14 +523,49 @@ def _settings_additions(before, merged):
     return added
 
 
-def _settings_plan(root, target, template_settings):
+def _without_replaced(parsed, merged, recorded_hooks):
+    """The hook groups update replaces, as (base, replaced). Pure: no input is changed.
+
+    `parsed` is the project's settings object, `merged` is `merge_settings(parsed, template)` and
+    `recorded_hooks` is the record's `added.settings.hooks`. For each event, the appended matchers
+    are those of the groups `merged` holds past the length of `parsed`'s list. A group of that
+    event is replaced, and left out of `base`, when its matcher is one of them and it equals
+    (`==`) a group the record holds for that event: install or update added it, and the project
+    has not changed it. Every other group stays in `base`, in its order."""
+    base = copy.deepcopy(parsed)
+    replaced = {}
+    for event, groups in merged.get("hooks", {}).items():
+        if event not in base.get("hooks", {}):
+            continue
+        appended = {
+            group.get("matcher")
+            for group in groups[len(parsed["hooks"][event]):]
+            if isinstance(group, dict)
+        }
+        recorded = recorded_hooks.get(event, [])
+        kept = []
+        for group in base["hooks"][event]:
+            if isinstance(group, dict) and group.get("matcher") in appended and group in recorded:
+                replaced.setdefault(event, []).append(group)
+            else:
+                kept.append(group)
+        base["hooks"][event] = kept
+    return base, replaced
+
+
+def _settings_plan(root, target, template_settings, interpreter=None, recorded_hooks=None):
     """The settings merge both commands run: (refusal messages, None) or (None, (the bytes to
     write or None when the target's settings already hold everything, the template's settings
-    with the target's interpreter, that interpreter, what the merge adds as `added.settings`))."""
+    with the target's interpreter, that interpreter, what the merge adds as `added.settings`, the
+    hook groups the merge replaces, by event)). `interpreter`, when given, is used in place of the
+    one read from the target. `recorded_hooks`, when given, lets the merge replace a group install
+    or update added and the project has not changed (`_without_replaced`)."""
     reader = _reader(root)
     try:
         template_interpreter = reader.load(root / PROJECT).interpreter
-        if (target / PROJECT).exists():
+        if interpreter is not None:
+            target_interpreter = interpreter
+        elif (target / PROJECT).exists():
             target_interpreter = reader.load(target / PROJECT).interpreter
         else:
             target_interpreter = template_interpreter
@@ -540,18 +595,26 @@ def _settings_plan(root, target, template_settings):
                 f"{target_settings_path}; resolve it by hand and re-run"
                 for name in conflicts
             ], None
+        before = parsed
+        replaced = {}
+        if recorded_hooks is not None:
+            base, replaced = _without_replaced(parsed, merged, recorded_hooks)
+            if replaced:
+                merged, _ = merge_settings(base, substituted)
+                before = base
         if merged != parsed:
             settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
-        before = parsed
     else:
         merged, _ = merge_settings(None, substituted)
         settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
         before = None
+        replaced = {}
     return None, (
         settings_bytes,
         substituted,
         target_interpreter,
         _settings_additions(before, merged),
+        replaced,
     )
 
 
@@ -588,8 +651,10 @@ def _record_bytes(manifest, added):
     return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
-def _prepare(root, target):
-    """Every decision install makes before it writes: (refusal messages, None) or (None, plan)."""
+def _prepare(root, target, interpreter=None):
+    """Every decision install makes before it writes: (refusal messages, None) or (None, plan).
+    `interpreter`, when given, is the one the user chose in the terminal step: the seed
+    `project.json` is written naming it."""
     if (target / TEMPLATE_SCRIPT).exists():
         return [f"{target} is a template checkout (it holds {TEMPLATE_SCRIPT})"], None
     if (target / MARKER).exists():
@@ -607,10 +672,12 @@ def _prepare(root, target):
     if refusals:
         return refusals, None
 
-    refusals, settings_plan = _settings_plan(root, target, template_settings)
+    refusals, settings_plan = _settings_plan(
+        root, target, template_settings, interpreter=interpreter
+    )
     if refusals:
         return refusals, None
-    settings_bytes, substituted, target_interpreter, settings_added = settings_plan
+    settings_bytes, substituted, target_interpreter, settings_added, _ = settings_plan
 
     writes = []
     collisions = []
@@ -635,6 +702,11 @@ def _prepare(root, target):
     for rel in SEEDS:
         if not (target / rel).exists():
             data = (root / rel).read_bytes()
+            if rel == PROJECT and interpreter is not None:
+                seed = json.loads(data)
+                data = (json.dumps({**seed, "interpreter": interpreter}, indent=2) + "\n").encode(
+                    "utf-8"
+                )
             writes.append((rel, data))
             seeds_added[rel] = _bytes_sha256(data)
     seed_count = len(writes) - managed_count
@@ -727,13 +799,111 @@ def _check_interpreter(root, target, interpreter):
     return [f"the interpreter {word!r} is neither a file in the target nor a command on the path"]
 
 
-def install(root, target):
+STOP_MESSAGE = (
+    "no interpreter chosen, so nothing was written; choose one when install asks, or name it in "
+    ".ai-context/project.json and commit that file before installing"
+)
+
+
+def _terminal_ask():
+    """`input` when both streams are terminals, else None. Both: on Windows `NUL` reports a
+    terminal, and an agent's shell has a terminal-like stdin with a piped stdout."""
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        return input
+    return None
+
+
+def _venv_candidates(target):
+    """The interpreters of the virtual environments at the top of `target`, as the start-up
+    inventory finds them: a folder holding `pyvenv.cfg`, its `Scripts/python.exe` then its
+    `bin/python`, each only if it is a file. Top level only, folders in sorted order."""
+    found = []
+    for folder in sorted(path for path in Path(target).iterdir() if path.is_dir()):
+        if not (folder / "pyvenv.cfg").is_file():
+            continue
+        for tail in ("Scripts/python.exe", "bin/python"):
+            if (folder / tail).is_file():
+                found.append(f"{folder.name}/{tail}")
+    return found
+
+
+def _choose_interpreter(root, target, plan, ask):
+    """The terminal step: (refusal messages, None) or (None, the interpreter the user chose).
+    Nothing is written. The project's own `project.json` is never changed, so a bad interpreter in
+    it is refused with the edit to make, without a question."""
+    seed = plan["interpreter"]
+    if (target / PROJECT).exists():
+        word = seed.split()[0]
+        return [
+            f"the interpreter {word!r} named in {PROJECT} is neither a file in the target nor a "
+            f"command on the path; install does not change that file: set its \"interpreter\", "
+            "commit it, and run install again"
+        ], None
+
+    print(
+        f"The hooks need a Python interpreter. The seed names {seed!s}, which is neither a file "
+        f"in {target} nor a command on the path."
+    )
+    candidates = _venv_candidates(target)
+    if candidates:
+        print(f"Virtual environments found in {target}:")
+        for candidate in candidates:
+            print(f"  {candidate}")
+    else:
+        print(f"No virtual environment was found at the top of {target}.")
+
+    try:
+        answer = ask(
+            "Interpreter for the hooks (a path in the project, an absolute path, or a command on "
+            "the path; Enter to stop): "
+        ).strip()
+    except EOFError:
+        answer = ""
+    if not answer:
+        return [STOP_MESSAGE], None
+    if "\\" in answer:
+        return [f"the interpreter {answer!r} holds a backslash; write it with forward slashes"], None
+    problems = _check_interpreter(root, target, answer)
+    if problems:
+        return problems, None
+
+    template_settings = json.loads((root / SETTINGS).read_bytes())
+    chosen = substitute_interpreter(template_settings, seed, answer)
+    print(
+        f'Install will write {PROJECT} with "interpreter": {json.dumps(answer)}, and the hooks '
+        "will run:"
+    )
+    for event, groups in template_settings.get("hooks", {}).items():
+        for group, new_group in zip(groups, chosen["hooks"][event]):
+            for hook, new_hook in zip(group.get("hooks", []), new_group.get("hooks", [])):
+                if new_hook.get("command") != hook.get("command"):
+                    print(f"  {new_hook['command']}")
+
+    try:
+        confirmed = ask("Install with this interpreter? [y/N]: ").strip().lower()
+    except EOFError:
+        confirmed = ""
+    if confirmed not in ("y", "yes"):
+        return [STOP_MESSAGE], None
+    return None, answer
+
+
+def install(root, target, ask=None):
     root, target = Path(root), Path(target)
     refusals, plan = _prepare(root, target)
     if refusals:
         for message in refusals:
             print(f"install refused: {message}", file=sys.stderr)
         return 1
+
+    if ask is not None and _check_interpreter(root, target, plan["interpreter"]):
+        refusals, chosen = _choose_interpreter(root, target, plan, ask)
+        if not refusals:
+            refusals, plan = _prepare(root, target, interpreter=chosen)
+        if refusals:
+            for message in refusals:
+                print(f"install refused: {message}", file=sys.stderr)
+            return 1
 
     for rel, data in plan["writes"]:
         _write_file(target, rel, data)
@@ -934,10 +1104,23 @@ def _prepare_update(root, target, approvals):
             f"template's {new['version']}"
         ], None
 
-    refusals, settings_plan = _settings_plan(root, target, template_settings)
+    refusals, settings_plan = _settings_plan(
+        root, target, template_settings, recorded_hooks=old_added["settings"]["hooks"]
+    )
     if refusals:
         return refusals, None
-    settings_bytes, substituted, interpreter, settings_added = settings_plan
+    settings_bytes, substituted, interpreter, settings_added, replaced = settings_plan
+
+    # A group the merge replaces is no longer in the project's settings, so the record drops it
+    # before the new group is added: uninstall must not look for it, and it is not "dropped".
+    old_added = copy.deepcopy(old_added)
+    old_hooks = old_added["settings"]["hooks"]
+    for event, groups in replaced.items():
+        for group in groups:
+            if group in old_hooks[event]:
+                old_hooks[event].remove(group)
+        if not old_hooks[event]:
+            del old_hooks[event]
 
     stops = []
     diffs = []
@@ -1325,7 +1508,7 @@ def uninstall(target, apply=False):
     return 0
 
 
-def main(argv=None, root=ROOT):
+def main(argv=None, root=ROOT, ask=None):
     parser = argparse.ArgumentParser(prog="template.py", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("manifest", help="rebuild .ai-context/manifest.json from the tree")
@@ -1350,7 +1533,7 @@ def main(argv=None, root=ROOT):
     args = parser.parse_args(argv)
 
     if args.command == "install":
-        return install(root, args.target)
+        return install(root, args.target, ask)
     if args.command == "update":
         return update(root, args.target, args.approve)
     if args.command == "uninstall":
@@ -1366,4 +1549,4 @@ def main(argv=None, root=ROOT):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:], ask=_terminal_ask()))

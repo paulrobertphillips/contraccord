@@ -179,6 +179,7 @@ def check(root: Path) -> list[str]:
 _INSTALL = "tests/test_template_install.py"
 _UPDATE = "tests/test_template_update.py"
 _UNINSTALL = "tests/test_template_uninstall.py"
+_INTERPRETER = "tests/test_template_interpreter.py"
 
 # (the README sentence, whitespace joined to single spaces; the proofs: (test file, test function)).
 CLAIMS = (
@@ -220,14 +221,20 @@ CLAIMS = (
         ),
     ),
     (
-        "It never writes a seed, `.ai-context/project.json` or `allow`, and never deletes: a "
-        "file the template no longer manages, and a settings entry install added that the "
-        "template no longer carries, are listed and left in place.",
+        "It never writes a seed, `.ai-context/project.json` or `allow`. It deletes one kind of "
+        "thing only: a hook group that install or update added and you have not changed, when "
+        "the template's hooks for that event and matcher are no longer all in your settings, as "
+        "after you change the interpreter; the template's group then replaces it, at the end of "
+        "that event's list. A file the template no longer manages, and any other settings entry "
+        "install added that the template no longer carries, are listed and left in place.",
         (
             (_UPDATE, "test_a_dropped_managed_path_is_listed_and_left"),
             (_UPDATE, "test_seeds_and_the_project_settings_are_never_written"),
             (_UPDATE, "test_allow_is_never_written"),
             (_UNINSTALL, "test_update_reports_a_recorded_entry_the_template_dropped"),
+            (_INTERPRETER, "test_an_interpreter_change_then_update_leaves_each_hook_group_once"),
+            (_INTERPRETER, "test_a_project_group_with_the_same_matcher_is_kept"),
+            (_INTERPRETER, "test_an_edited_install_group_is_left_and_reported"),
         ),
     ),
     (
