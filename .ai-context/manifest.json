@@ -132,9 +132,17 @@
       "protected": false,
       "sha256": "6336fd584c6ee2efc548dc2c797d9b9d3f5f6478a8c61734e5c0cbeec4f3fbdb"
     },
+    ".claude/commands/quick-start.md": {
+      "protected": false,
+      "sha256": "0e8e6c143f198a637e06967adfdd64c3fc4c7ae08b59b42c024619f2e46a536e"
+    },
     ".claude/commands/resume-plan.md": {
       "protected": false,
       "sha256": "f8f192d3d24a1576bfc478a8e728d2927bd387e336bc4be60bd244342e2a99a1"
+    },
+    ".claude/commands/start-up.md": {
+      "protected": false,
+      "sha256": "65f9027105c8c300011750cc6b4ba9d86cf059c84e3c348ea168e066a0666afd"
     },
     "docs/contraccord.html": {
       "protected": false,

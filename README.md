@@ -8,7 +8,7 @@ For when you can't review every AI-generated diff. `contraccord` coordinates cod
 
 `contraccord` is a development system for one person who has AI coding agents write the code of a
 long-lived project. It is not a program you run. It is a set of files kept in your repository
-beside your code: written rules, six agent definitions, seven commands, a few small scripts, the
+beside your code: written rules, six agent definitions, nine commands, a few small scripts, the
 hooks and permission rules that hold some of the rules mechanically, and tests that check those
 rules stay in place.
 
@@ -208,7 +208,7 @@ contraccord/
       template/                install, update and uninstall (not installed)
   .claude/
     agents/                    six agent definitions
-    commands/                  seven commands
+    commands/                  nine commands
     settings.json              hooks, permissions and environment (merged)
   docs/                        a page explaining the system
   tests/                       the tests that guard the rules; test_template_*.py are not installed
@@ -234,6 +234,8 @@ command that takes a topic refuses any other form.
 
 | Command | Arguments | What it does |
 |:--|:--|:--|
+| [`/start-up`](.claude/commands/start-up.md) | None; any argument is refused. | Sets up a project the template was just installed in, once: runs the inventory, reads only the files it flags, asks you what is still open, writes its proposal, and shows you the proposal and the settings writer's check of it. It then walks you through running the write yourself, because the write's flag is your approval and a session that could pass it could approve its own change, and runs the suite. Writes only the proposal. |
+| [`/quick-start`](.claude/commands/quick-start.md) | Your first question, optional. | Answers a new user's questions about the system from the page and the rules' README: what it is, where you approve, the commands, and what to do next. Writes nothing. |
 | [`/assess-ideas`](.claude/commands/assess-ideas.md) | The ideas, as free text. Empty: it says it is ready and waits. | Triages each idea by the rubric in the ideas rules, sizes it by counting the code files it would touch (four or more sends an impact-analyst), recommends a plan, a bundle or a record, and stops for your decision. When a review of the ideas held as `record` is owed, it runs that first. |
 | [`/decide-direction`](.claude/commands/decide-direction.md) | `<topic>`, required. | For a topic whose assessment is finished and undecided: shows its recommendation, takes your decision, records it as the routing rules define, and names the next command (`/formulate-plan <topic>` for a plan). Your decision is one of three classes. **`plan`**: the idea becomes a topic of its own, and `/formulate-plan <topic>` writes its plan next. **`bundle:<theme>`**: it waits to be done together with other open ideas on the same theme, and becomes a plan only by being assessed again. **`record`**: it is logged in the ideas log with a trigger for when to revisit it, and nothing is built. You can also decline to take it forward (rejected, research or deferred). |
 | [`/formulate-plan`](.claude/commands/formulate-plan.md) | `<topic>`, required, then optional text: your direction, for a topic opened without an assessment, or otherwise your note for the plan. | Writes the topic's root index and nothing else, then stops for your approval or send-back. With no folder for the topic and a direction given, it asks you first, then opens the topic. |
@@ -366,6 +368,18 @@ that record.
   [Tools and settings](#8-tools-and-settings): install keeps your file and writes its interpreter
   into the hook commands, and into the rows it grants and their rules. A command on your path, such as `python`, works too.
 
+Run install from a terminal, into a project with no `.ai-context/project.json` of its own, and
+when the interpreter the seed names is neither a file in your project nor a command on your path,
+install stops to ask before it writes anything. It lists the virtual environments at the top of
+your project, and asks which interpreter to use: a path inside the project, an absolute path or a
+command on your path, written with forward slashes. It then shows the change it would make and
+asks for a yes. Anything but a yes, an empty answer, an interpreter it cannot find, or a path with
+a backslash stops it with nothing written. On a yes it writes the seed `.ai-context/project.json`
+naming your answer. Only the virtual environments at the top of your project are listed. If your
+project already has its own `.ai-context/project.json` naming an interpreter that is missing,
+install asks nothing and stops: it never changes that file. Run any other way, such as from a
+script, install asks nothing and checks the interpreter after writing.
+
 ### Install
 
 ```
@@ -390,6 +404,24 @@ exits 3 with no marker: fix the cause and run update, which finishes the install
 Install does not run the suite. It prints the command that does; run it, then commit. In a project
 that already had a `CLAUDE.md`, install leaves that file as it was. The rules cite sections of it
 that the seed shows, and filling them in is yours.
+
+### After you install: start-up
+
+1. Run the suite with the command install printed, and commit what install wrote.
+2. Open the project in Claude Code. If the system is new to you, run `/quick-start` and ask it
+   anything.
+3. Run `/start-up`. It runs the inventory, asks you about what the inventory cannot tell, and shows
+   you its proposal and the settings writer's check of it: what the write would change, file by
+   file. You approve, then run the write yourself, from the command it shows. It never runs that
+   itself, for the same reason no session runs the template script: the flag is your approval. The
+   inventory, the check and the suite runner are three of the rows install granted (see
+   [Tools and settings](#8-tools-and-settings)).
+4. The write changes `.ai-context/project.json`, three sections of `CLAUDE.md` and the session
+   record's `Written:` line, then writes a file named `started` in `.ai-context/`, last. It runs
+   once: to run start-up again, you delete that file by hand. The approver you give must match the
+   regex `[^\x00-\x20,|]+(?: [^\x00-\x20,|]+)*`: words with no space, comma, pipe or control
+   character, joined by single spaces.
+5. `/start-up` then runs the suite. Commit what the write changed.
 
 ### Update
 
