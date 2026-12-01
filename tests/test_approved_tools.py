@@ -53,6 +53,14 @@ red test that names each command that disagrees. The script is the word after th
 interpreter's own words, so an interpreter of several words (`py -3`) is followed
 to its script.
 
+Rows granted by install. The template ships four rows approved, and running install is the
+adopter's grant of them (the owner, 2026-11-30 and 2026-12-01), so their last cell is
+`granted by install` and not an approver and a date: install runs before start-up writes the
+approver. A row with that cell is held to the shipped text, cell for cell, with the project's
+interpreter in place of `{interpreter}` (A3); a row with any other last cell is held to A2. So an
+agent cannot grant a row by writing the cell, and a shipped row whose text changes needs the
+owner like any other. B1, B2, C1 and C2 apply to granted rows as to every other.
+
 The validators are pure functions over text, a dict, a repo root and the project
 settings, so synthetic inputs can exercise every clause. The settings are written
 by the tests, and this repository's own file is read only by the tests that say
@@ -212,7 +220,10 @@ def row_errors(rows: list[list[str]], root: Path, project) -> list[str]:
             continue
         command = _unquote(cells[1])
         approved = cells[5]
-        if not re.fullmatch(re.escape(project.approver) + r", \d{4}-\d{2}-\d{2}", approved):
+        if approved == INSTALL_GRANT:
+            if cells not in shipped_rows(project.interpreter):
+                errors.append(f"row {n}: A3 a row {INSTALL_GRANT!r} must be one the template ships, got {cells!r}")
+        elif not re.fullmatch(re.escape(project.approver) + r", \d{4}-\d{2}-\d{2}", approved):
             errors.append(f"row {n}: A2 approved must be '{project.approver}, YYYY-MM-DD', got {approved!r}")
         tokens = command.split()
         script = tokens[at] if len(tokens) > at else ""
@@ -306,6 +317,60 @@ FIXTURE_SETTINGS = {
 # Invented, so that no real project's settings equal them.
 PLANTED_INTERPRETER = "planted/bin/python3"
 PLANTED_APPROVER = "Ada L."
+
+# Rows the template ships approved. Running install is the adopter's grant for them (the owner,
+# 2026-11-30), so their last cell is INSTALL_GRANT, not an approver and a date: start-up writes the
+# approver after install. A row with that cell must equal one of these, cell for cell, with the
+# project's interpreter in place of {interpreter}. So an agent cannot grant a row by writing the
+# cell, and a shipped row whose text changes needs the owner like any other.
+INSTALL_GRANT = "granted by install"
+SHIPPED_ROWS = (
+    (
+        "inventory.py",
+        "`{interpreter} .ai-context/tools/start-up/inventory.py`",
+        "`Bash({interpreter} .ai-context/tools/start-up/inventory.py)`",
+        "the names and sizes of the folders and files under the project's root, and the text of "
+        "each `.py` file, except under `.git` and virtual environments at any depth and the "
+        "top-level `tasks/` and `.ai-context/`",
+        "nothing; it prints a JSON inventory",
+        INSTALL_GRANT,
+    ),
+    (
+        "write_settings.py",
+        "`{interpreter} .ai-context/tools/start-up/write_settings.py`",
+        "`Bash({interpreter} .ai-context/tools/start-up/write_settings.py)`",
+        "`tasks/start-up-proposal.md`, `.ai-context/project.json`, "
+        "`CLAUDE.md`, `.ai-context/SESSION.md`, whether `.ai-context/started` exists, and the "
+        "folders the proposal names in `code_dirs`",
+        "nothing; it prints what `--approve` would write. The write form, `--approve`, is not "
+        "approved here: the owner runs it",
+        INSTALL_GRANT,
+    ),
+    (
+        "run_suite.py",
+        "`{interpreter} .ai-context/tools/run-suite/run_suite.py`",
+        "`Bash({interpreter} .ai-context/tools/run-suite/run_suite.py)`",
+        "what the project's tests read",
+        "what the project's tests write, and pytest's caches: `.pytest_cache/`, `__pycache__/` "
+        "folders, and pytest's temporary folders under the system temp directory. The template's "
+        "own tests write only those caches, nothing tracked",
+        INSTALL_GRANT,
+    ),
+    (
+        "cost_summary.py",
+        "`{interpreter} .ai-context/tools/cost-summary/cost_summary.py summary tasks/<topic>`",
+        "`Bash({interpreter} .ai-context/tools/cost-summary/cost_summary.py summary tasks/*)`",
+        "`tasks/<topic>/_ai_session_id.log`; for each session in it, "
+        "`~/.claude/projects/*/<sid>.jsonl` and `~/.claude/projects/*/<sid>/subagents/`; "
+        "`rates.json`",
+        "`tasks/<topic>/cost-summary.md`, replaced on each run; nothing else",
+        INSTALL_GRANT,
+    ),
+)
+
+
+def shipped_rows(interpreter: str) -> list[list[str]]:
+    return [[cell.replace("{interpreter}", interpreter) for cell in row] for row in SHIPPED_ROWS]
 
 
 def _project(tmp_path: Path, **changes):
@@ -437,11 +502,18 @@ def test_the_settings_interpreter_decides_which_commands_pass(tmp_path):
         "planted/bin/python3 .ai-context/tools/run.py",
     ]
     rows = parse_rows(_table(*(_row(command=c) for c in commands)))
+    # The planted interpreter is one word, so the script is each command's second word. When this
+    # repository's interpreter has several words (`py -3`), row 3's second word is one of them and
+    # not a file, so B2 names it as well; for one word, the slice is empty.
+    row_3_b2 = [
+        f"row 3: B2 tool file does not exist: {word!r}" for word in this_repository.split()[1:2]
+    ]
     assert row_errors(rows, root, project) == [
         "row 1: B1 command must start with 'planted/bin/python3 .ai-context/tools/', "
         f"got {commands[0]!r}",
         "row 3: B1 command must start with 'planted/bin/python3 .ai-context/tools/', "
         f"got {commands[2]!r}",
+        *row_3_b2,
     ]
 
 
@@ -480,23 +552,118 @@ def test_the_approver_token_decides_which_approvals_pass(tmp_path):
     project's, leaves a dot in the token unescaped, or checks only the first row,
     so a project with another owner can never pass, or a row anyone wrote passes.
     Reads this repository's approver deliberately, so that its name is not written
-    here; the planted token must accept its own dates and refuse this one's."""
+    here; the planted token must accept its own dates and refuse this one's. The planted token is
+    this repository's approver followed by `PLANTED_APPROVER`, so it differs from it in every
+    project by construction, and no approver name can make this test fail unmutated."""
     this_repository = READER.load(REPO_ROOT / PROJECT_REL).approver
-    assert this_repository != PLANTED_APPROVER
+    planted = f"{this_repository} {PLANTED_APPROVER}"
     root = _root_with_tool(tmp_path)
-    project = _project(tmp_path, approver=PLANTED_APPROVER)
+    project = _project(tmp_path, approver=planted)
     approvals = [
         f"{this_repository}, 2026-10-08",
-        "Ada L., 2026-10-08",
+        f"{planted}, 2026-10-08",
         "Grace, 2026-10-08",
-        "Ada L., 2026-11-05",
-        "Ada Lx, 2026-10-08",
+        f"{planted}, 2026-11-05",
+        f"{planted[:-1]}x, 2026-10-08",
     ]
     rows = parse_rows(_table(*(_row(approved=a) for a in approvals)))
     assert row_errors(rows, root, project) == [
-        f"row 1: A2 approved must be 'Ada L., YYYY-MM-DD', got {approvals[0]!r}",
-        f"row 3: A2 approved must be 'Ada L., YYYY-MM-DD', got {approvals[2]!r}",
-        f"row 5: A2 approved must be 'Ada L., YYYY-MM-DD', got {approvals[4]!r}",
+        f"row 1: A2 approved must be '{planted}, YYYY-MM-DD', got {approvals[0]!r}",
+        f"row 3: A2 approved must be '{planted}, YYYY-MM-DD', got {approvals[2]!r}",
+        f"row 5: A2 approved must be '{planted}, YYYY-MM-DD', got {approvals[4]!r}",
+    ]
+
+
+SHIPPED_TOOLS = (
+    ".ai-context/tools/start-up/inventory.py",
+    ".ai-context/tools/start-up/write_settings.py",
+    ".ai-context/tools/run-suite/run_suite.py",
+    ".ai-context/tools/cost-summary/cost_summary.py",
+)
+
+
+def _root_with_shipped_tools(tmp_path: Path) -> Path:
+    for rel in SHIPPED_TOOLS:
+        _root_with_tool(tmp_path, rel)
+    return tmp_path
+
+
+def _line(cells: list[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def test_the_shipped_rows_pass_as_granted_by_install(tmp_path):
+    """A3 (accept). Breaks if this fails: a row the template ships, with the project's interpreter
+    and the grant in its last cell, is refused, or is held to A2 as well, so every fresh install's
+    suite is red; or a shipped rule fails C1 or C2 beside its own row."""
+    root = _root_with_shipped_tools(tmp_path)
+    shipped = shipped_rows(FIXTURE_SETTINGS["interpreter"])
+    rows = parse_rows(_table(*(_line(cells) for cells in shipped)))
+    assert len(rows) == len(SHIPPED_ROWS) == 4
+    assert row_errors(rows, root, _project(tmp_path)) == []
+    assert settings_errors(rows, _settings(*(_unquote(cells[2]) for cells in shipped))) == []
+
+
+def _changed_cell(index: int) -> list[str]:
+    """The writer's shipped row with one cell changed: the command and the rule gain the write
+    form, which is exactly what the grant must not cover; any other cell gains words."""
+    cells = shipped_rows(FIXTURE_SETTINGS["interpreter"])[1]
+    if index in (1, 2):
+        cells[index] = cells[index].replace("write_settings.py", "write_settings.py --approve")
+    else:
+        cells[index] = cells[index] + " and more"
+    return cells
+
+
+@pytest.mark.parametrize("index", [0, 1, 2, 3, 4], ids=["tool", "command", "rule", "reads", "writes"])
+def test_a_granted_row_must_be_the_shipped_text(tmp_path, index):
+    """A3 (pin). Breaks if this fails: a row whose last cell is the grant is accepted with any cell
+    differing from the text the template ships, so an agent grants a command, or widens one, by
+    writing the cell. One cell at a time, so that a check of some cells only fails here."""
+    root = _root_with_shipped_tools(tmp_path)
+    cells = _changed_cell(index)
+    rows = parse_rows(_table(_line(cells)))
+    assert row_errors(rows, root, _project(tmp_path)) == [
+        f"row 1: A3 a row {INSTALL_GRANT!r} must be one the template ships, got {rows[0]!r}"
+    ]
+
+
+def test_a_shipped_row_is_matched_with_the_projects_interpreter(tmp_path):
+    """A3 (interpreter). Breaks if this fails: the shipped text is compared with `{interpreter}`
+    unfilled, or filled with an interpreter other than the project's, so a granted row passes
+    only in a project whose interpreter happens to match; or a granted row escapes B1. The second
+    row carries another interpreter, so it is refused by A3 and by B1."""
+    root = _root_with_shipped_tools(tmp_path)
+    project = _project(tmp_path, interpreter=PLANTED_INTERPRETER)
+    planted = shipped_rows(PLANTED_INTERPRETER)[0]
+    other = shipped_rows(FIXTURE_SETTINGS["interpreter"])[0]
+    rows = parse_rows(_table(_line(planted), _line(other)))
+    assert row_errors(rows, root, project) == [
+        f"row 2: A3 a row {INSTALL_GRANT!r} must be one the template ships, got {rows[1]!r}",
+        f"row 2: B1 command must start with {tools_prefix(PLANTED_INTERPRETER)!r}, "
+        f"got {_unquote(rows[1][1])!r}",
+    ]
+
+
+def test_a_granted_row_still_needs_its_tool_file(tmp_path):
+    """B2 (granted). Breaks if this fails: a granted row is exempt from B2, so the grant covers a
+    tool that is not there and passes to whatever file is later put at its path."""
+    rows = parse_rows(_table(_line(shipped_rows(FIXTURE_SETTINGS["interpreter"])[0])))
+    assert row_errors(rows, tmp_path, _project(tmp_path)) == [
+        "row 1: B2 tool file does not exist: '.ai-context/tools/start-up/inventory.py'"
+    ]
+
+
+def test_the_grant_is_the_whole_cell(tmp_path):
+    """A3 (token). Breaks if this fails: a last cell that starts with the grant and adds a date is
+    read as the grant, so the cell's form decides nothing; it is an approval, held to A2. The
+    bare grant beside it, with the shipped text, passes."""
+    root = _root_with_shipped_tools(tmp_path)
+    shipped = shipped_rows(FIXTURE_SETTINGS["interpreter"])[0]
+    dated = shipped[:5] + [f"{INSTALL_GRANT}, 2026-11-30"]
+    rows = parse_rows(_table(_line(shipped), _line(dated)))
+    assert row_errors(rows, root, _project(tmp_path)) == [
+        f"row 2: A2 approved must be 'Owner, YYYY-MM-DD', got '{INSTALL_GRANT}, 2026-11-30'"
     ]
 
 

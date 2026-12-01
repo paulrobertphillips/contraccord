@@ -273,7 +273,13 @@ EXPECTED_MERGED = {
         ],
     },
     "permissions": {
-        "allow": ["Bash(ls)"],
+        "allow": [
+            "Bash(ls)",
+            "Bash(.venv/bin/python .ai-context/tools/start-up/inventory.py)",
+            "Bash(.venv/bin/python .ai-context/tools/start-up/write_settings.py)",
+            "Bash(.venv/bin/python .ai-context/tools/run-suite/run_suite.py)",
+            "Bash(.venv/bin/python .ai-context/tools/cost-summary/cost_summary.py summary tasks/*)",
+        ],
         "deny": [
             "SendMessage",
             "Bash(git add -A)",
@@ -289,8 +295,10 @@ EXPECTED_MERGED = {
 
 def test_install_into_an_existing_project(tmp_path, capsys):
     """Breaks if install overwrites a seed the project has, drops an entry of the project's own
-    settings, duplicates a deny entry, touches `allow`, leaves the template's interpreter in a
-    hook of a project that names another, or appends a pattern the project's ignore file holds."""
+    settings, duplicates a deny entry, touches `allow` except to append the rules of the rows it
+    grants with the list seed, written with the project's interpreter, leaves the template's
+    interpreter in a hook of a project that names another, or appends a pattern the project's
+    ignore file holds."""
     own = {
         "CLAUDE.md": "own claude\n",
         "tests/test_own.py": "def test_own():\n    pass\n",
@@ -993,3 +1001,98 @@ def test_the_users_global_ignore_file_is_not_read(tmp_path, tmp_path_factory, mo
     err = capsys.readouterr().err
     assert rc == 1, err
     assert "new.txt" in err
+
+
+# ---- rows granted by install ------------------------------------------------
+
+
+def _installed_approved_tools(target):
+    """The installed copy of the approved-tools test, loaded from the target and not put in
+    `sys.modules`, as the naming test above loads it."""
+    spec = importlib.util.spec_from_file_location(
+        "installed_test_approved_tools_grant", target / "tests" / "test_approved_tools.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _granted_rules(interpreter):
+    return [
+        rule.replace(PY, interpreter) for rule in _template_settings()["permissions"]["allow"]
+    ]
+
+
+@pytest.mark.parametrize(
+    "case", ["fresh repository", "own settings and interpreter", "interpreter of several words"]
+)
+def test_install_grants_the_shipped_rows_with_the_projects_interpreter(tmp_path, capsys, case):
+    """Breaks if install writes the list seed without the rows' allow rules, writes the rows or the
+    rules with the template's interpreter in a project that names another, or adds a rule the list
+    does not hold: the installed approved-tools test, the first thing the adopter's suite runs,
+    is then red (C1, B1 or S). It runs here on the installed copy of that test. The third case
+    holds the cost summary's rule, the one with a wildcard, to its command (C2) after the
+    rewrite, with an interpreter of several words."""
+    interpreter = {
+        "fresh repository": PY,
+        "own settings and interpreter": ".venv/bin/python",
+        "interpreter of several words": ".venv/bin/python -X utf8",
+    }[case]
+    files = {}
+    if case != "fresh repository":
+        files = {
+            T.PROJECT: _project_json(interpreter),
+            T.SETTINGS: json.dumps({"env": {"MY_KEY": "1"}}, indent=2) + "\n",
+        }
+    target = _make_repo(tmp_path, files)
+    _add_interpreter(target, interpreter.split()[0])
+
+    rc = _install(target)
+
+    assert rc == 0, capsys.readouterr().err
+    assert len(_granted_rules(interpreter)) == 4
+    written = json.loads((target / T.SETTINGS).read_bytes())
+    assert written["permissions"]["allow"] == _granted_rules(interpreter)
+    assert (target / T.APPROVED).read_bytes() == (REPO / T.APPROVED).read_bytes().replace(
+        PY.encode("utf-8"), interpreter.encode("utf-8")
+    )
+    _installed_approved_tools(target).test_real_approved_list_and_settings_are_consistent()
+
+
+@pytest.mark.parametrize("settings", [None, {"env": {"MY_KEY": "1"}}], ids=["no settings", "own settings"])
+def test_a_projects_own_list_gets_no_rows_and_no_rules(tmp_path, capsys, settings):
+    """Breaks if install writes rows or rules into a project that has its own approved-tools list:
+    the list is the project's, so a rule for a row it does not hold fails S there, and an allow
+    list install creates with nothing in it would be left behind and recorded as created. A
+    settings file install writes whole keeps the template's empty list."""
+    files = {T.APPROVED: "own list\n"}
+    if settings is not None:
+        files[T.SETTINGS] = json.dumps(settings, indent=2) + "\n"
+    target = _make_repo(tmp_path, files)
+    _add_interpreter(target)
+
+    rc = _install(target)
+
+    assert rc == 0, capsys.readouterr().err
+    assert (target / T.APPROVED).read_bytes() == b"own list\n"
+    permissions = json.loads((target / T.SETTINGS).read_bytes())["permissions"]
+    assert permissions.get("allow", "absent") == ([] if settings is None else "absent")
+    recorded = json.loads((target / T.RECORD).read_text(encoding="utf-8"))["added"]["settings"]
+    assert (recorded["allow"], recorded["allow_whole"]) == ([], settings is None)
+
+
+def test_a_terminal_install_grants_the_rows_with_the_chosen_interpreter(tmp_path, capsys):
+    """Breaks if the rows and their rules take an interpreter other than the one the user chose in
+    install's terminal step, which is the one the hooks get: where the seed's interpreter is
+    missing, every granted row would fail B1 and every rule C1."""
+    target = _make_repo(tmp_path)
+    _put(target, ".venv/pyvenv.cfg", "home = x\n")
+    _put(target, ".venv/bin/python", b"")
+    answers = iter([".venv/bin/python", "y"])
+
+    rc = T.main(["install", str(target)], root=REPO, ask=lambda prompt: next(answers))
+
+    assert rc == 0, capsys.readouterr().err
+    written = json.loads((target / T.SETTINGS).read_bytes())
+    assert written["permissions"]["allow"] == _granted_rules(".venv/bin/python")
+    _installed_approved_tools(target).test_real_approved_list_and_settings_are_consistent()

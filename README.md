@@ -165,8 +165,9 @@ A longer account of the system, written as a page to open in a browser, is
   the session settings, the edit guard or the session record drift from what the rules say, or if a
   rules document cites a file or section that does not exist.
 * **A default-deny tools list.** The main session runs only the commands listed in
-  [`.ai-context/tools/APPROVED.md`](.ai-context/tools/APPROVED.md). It ships empty; each row is
-  your dated approval of one command with one behaviour.
+  [`.ai-context/tools/APPROVED.md`](.ai-context/tools/APPROVED.md). It ships with four rows that
+  running install grants: the inventory, the settings writer's check, the suite runner and the cost
+  summary. Every other row is your dated approval of one command with one behaviour.
 * **Git guardrails.** The settings deny the plain forms of `git add -A`, `git stash` and
   `git push`, and every agent definition forbids bulk staging and stashing in every form.
 * **Named escalation triggers** and a written test for "trivial": the work stops for you only on a
@@ -277,10 +278,16 @@ The scripts are in [`.ai-context/tools/`](.ai-context/tools/).
 | [Template script](.ai-context/tools/template/template.py) | `manifest`, `install <project>`, `update <project> [--approve <path>]...` or `uninstall <project> [--apply]`, run by you from a checkout of this repository. Never installed into a project. | Installs the template into a project, updates it, or takes it out. `manifest` rebuilds [the manifest](.ai-context/manifest.json) from the template's files. See [Adopting it](#10-adopting-it). |
 
 **The approved-tools list.** [`APPROVED.md`](.ai-context/tools/APPROVED.md) is the complete list of
-commands the main session may run, and it ships with no rows. The suite runner and the cost summary
-appear below the table as worked examples, not approved, with the steps to make one live: you copy
-its row into the table, write the approver named in the project settings and the date in its last
-cell, and add its rule to the allow list in the harness settings. The template script is never on
+commands the main session may run. It ships with four rows, the inventory, the settings writer's
+check form, the suite runner and the cost summary, whose last cell reads `granted by install`:
+running install is your grant of them, so they carry no name and date of yours, and a test holds
+each to the text the template ships. The cost summary is the one that reads outside your project:
+for each session your plan's log names, it reads that session's transcripts from
+`~/.claude/projects/` on your machine, in whichever project folder holds them, so installing grants
+the main session that read without a prompt. Its output is numbers and short identifiers, never
+transcript text. To add a row of your own, you write it in the table with the approver named in the
+project settings and the date in its last cell, and add its rule to the allow list in the harness
+settings. The template script is never on
 it. You run install, update and uninstall yourself, because update's approval of a protected file
 is a flag passed by whoever runs it, and a session that could run the script could approve its own
 change.
@@ -297,7 +304,7 @@ an approval; `invariants_heading`, the heading in `CLAUDE.md` that opens your in
   session's id.
 * A hook before every Edit, Write or NotebookEdit runs the edit guard.
 * The deny list holds `SendMessage` and the plain forms of `git add -A`, `git stash` and
-  `git push`. The allow list is empty.
+  `git push`. The allow list holds the rules of the four rows granted by install.
 * The environment turns off telemetry, error reporting, the feedback survey and non-essential model
   calls.
 
@@ -357,7 +364,7 @@ that record.
   seed names `.venv/Scripts/python.exe`, a Windows path inside your project. To use another,
   commit your own `.ai-context/project.json` first, with all five settings listed under
   [Tools and settings](#8-tools-and-settings): install keeps your file and writes its interpreter
-  into the hook commands. A command on your path, such as `python`, works too.
+  into the hook commands, and into the rows it grants and their rules. A command on your path, such as `python`, works too.
 
 ### Install
 
@@ -372,8 +379,10 @@ with the template's (a different `agent`, or an `env` key with a different value
 named), or has a file where one of install's folders must go.
 
 Otherwise it writes the managed files and seeds your project lacks; merges the settings, adding the
-template's hooks, deny entries and `env` keys where they are missing and `agent` if it is absent,
-and never touching `allow`; appends the `.gitignore` lines you lack; and writes its record. It then
+template's hooks, deny entries and `env` keys where they are missing and `agent` if it is absent;
+when it writes the approved-tools list, which it does only if your project has none, writes its four
+rows granted by install with your interpreter and adds their four rules to `allow` where missing,
+and otherwise never touches `allow`; appends the `.gitignore` lines you lack; and writes its record. It then
 checks the files, the settings, the project settings and the interpreter. Only if all four pass
 does it write its marker, a file named `installed` in `.ai-context/`, last. If a check fails it
 exits 3 with no marker: fix the cause and run update, which finishes the install.

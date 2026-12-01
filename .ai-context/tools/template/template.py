@@ -23,7 +23,11 @@ different content, or a file or a broken link stands where a folder must go. It 
 managed files the target lacks, the seeds it lacks, the merged settings and ignore file, and the
 record (the template's manifest plus `added`, below), runs four checks (files, settings, project
 settings, interpreter) and only if all pass writes the marker `.ai-context/installed`, last. A
-failed check exits 3 with no marker; the record is already there, so a second install refuses. It
+failed check exits 3 with no marker; the record is already there, so a second install refuses. When
+it writes the list seed (`.ai-context/tools/APPROVED.md`, only where the target has none) it writes
+it with the project's interpreter in place of the template's, and appends the template's
+`permissions.allow` rules, with the same replacement, to the target's `allow` where missing: that
+is the grant of the rows the list ships. A project with its own list gets neither. It
 never runs a git write and never runs the suite.
 
 Run from a terminal (stdin and stdout both terminals), install checks the interpreter before it
@@ -41,11 +45,13 @@ is checked only for being empty and for a backslash.
 The record's `added` section says what install put into the project's own files, so that
 uninstall takes back only that: `seeds` (each seed copied, with its checksum), `settings` (`whole`
 when install wrote the file because the project had none; `agent`; the `env` keys, the deny
-entries and the hook groups it appended), `gitignore` (`whole`, and the lines appended) and `held`
+entries and the allow rules it appended, `allow_whole` (true when install created the allow list)
+and the hook groups it appended), `gitignore` (`whole`, and the lines appended) and `held`
 (each managed path the project already held with the template's checksum, which install therefore
 did not write). The template's own manifest never has it. Update adds to it and never removes from
 it, except a hook group it replaced (below): it also adds a path it newly manages that the project
-already held.
+already held. A record written before the grant has neither `allow` nor `allow_whole` and reads as
+granting nothing.
 
 `update` brings a project that installed the template up to this copy of it, and finishes an
 install that failed partway. It decides every file before it writes any, so a stop leaves the
@@ -92,7 +98,8 @@ left and listed, whatever it holds now. A managed file or a seed goes only while
 matches the record; a settings entry only while it holds the value the record says install wrote
 (`agent` and each `env` key by value, each deny entry, each hook group as a whole); an ignore line
 by its text, the first line that matches. A container its removals emptied is pruned from the
-settings (`permissions.allow` is never read or written); a settings file or ignore file install
+settings (a granted allow rule goes while the list holds it, and an allow list install created
+goes once that empties it); a settings file or ignore file install
 wrote whole is deleted once nothing install did not write is left in it. The marker, then the
 record, are the last files removed, and then each folder uninstall emptied, deepest first. What
 cannot go is listed with its reason: an edited file, an edited entry, a folder that holds
@@ -158,6 +165,7 @@ GIT = "git"
 MARKER = ".ai-context/installed"
 PROJECT = ".ai-context/project.json"
 SETTINGS = ".claude/settings.json"
+APPROVED = ".ai-context/tools/APPROVED.md"
 GITIGNORE = ".gitignore"
 
 # Install copies a seed only where the target has none; update never writes one.
@@ -502,13 +510,31 @@ def _template_state(root):
     return None, recorded, template_settings
 
 
+def _list_of(value):
+    """`value` when it is a list, else an empty one: update never reads `allow`, so a project's
+    own `allow` of another shape must not fail it."""
+    return value if isinstance(value, list) else []
+
+
+def _grant(merged, rules):
+    """Append each rule the allow list does not hold, to `merged` in place. The list (and
+    `permissions`) is created only when there is a rule to add."""
+    allow = _list_of(merged.get("permissions", {}).get("allow"))
+    missing = [rule for rule in dict.fromkeys(rules) if rule not in allow]
+    if missing:
+        merged.setdefault("permissions", {}).setdefault("allow", []).extend(missing)
+
+
 def _settings_additions(before, merged):
     """What the merge added to the target's settings, as the `added.settings` shape. `before` is
     the parsed target settings, or None when the target had none (the whole file is then the
     template's). Computed from the two objects, not from the merge, because `merge_settings` only
     appends: a missing key, the deny entries past the old ones, the groups past the old ones."""
     base = before if before is not None else {}
-    added = {"whole": before is None, "agent": None, "env": {}, "deny": [], "hooks": {}}
+    added = {
+        "whole": before is None, "agent": None, "env": {}, "deny": [], "allow": [],
+        "allow_whole": False, "hooks": {},
+    }
     if "agent" in merged and "agent" not in base:
         added["agent"] = merged["agent"]
     for key, value in merged.get("env", {}).items():
@@ -516,6 +542,13 @@ def _settings_additions(before, merged):
             added["env"][key] = value
     old_deny = len(base.get("permissions", {}).get("deny", []))
     added["deny"] = list(merged.get("permissions", {}).get("deny", [])[old_deny:])
+    # The rules the grant appended: the entries past the target's old list. `allow_whole` is true
+    # when the list is in the result and the target had none.
+    old_allow = _list_of(base.get("permissions", {}).get("allow"))
+    added["allow"] = list(_list_of(merged.get("permissions", {}).get("allow"))[len(old_allow):])
+    added["allow_whole"] = (
+        "allow" in merged.get("permissions", {}) and "allow" not in base.get("permissions", {})
+    )
     for event, groups in merged.get("hooks", {}).items():
         new_groups = groups[len(base.get("hooks", {}).get(event, [])):]
         if new_groups:
@@ -553,13 +586,17 @@ def _without_replaced(parsed, merged, recorded_hooks):
     return base, replaced
 
 
-def _settings_plan(root, target, template_settings, interpreter=None, recorded_hooks=None):
+def _settings_plan(
+    root, target, template_settings, interpreter=None, recorded_hooks=None, grant=False
+):
     """The settings merge both commands run: (refusal messages, None) or (None, (the bytes to
     write or None when the target's settings already hold everything, the template's settings
     with the target's interpreter, that interpreter, what the merge adds as `added.settings`, the
     hook groups the merge replaces, by event)). `interpreter`, when given, is used in place of the
     one read from the target. `recorded_hooks`, when given, lets the merge replace a group install
-    or update added and the project has not changed (`_without_replaced`)."""
+    or update added and the project has not changed (`_without_replaced`). `grant`, install's alone
+    and only when it writes the list seed, appends the template's allow rules, with the target's
+    interpreter, to the target's `allow` after the merge, which never reads `allow` itself."""
     reader = _reader(root)
     try:
         template_interpreter = reader.load(root / PROJECT).interpreter
@@ -575,6 +612,13 @@ def _settings_plan(root, target, template_settings, interpreter=None, recorded_h
     substituted = substitute_interpreter(
         template_settings, template_interpreter, target_interpreter
     )
+
+    rules = []
+    if grant:
+        rules = [
+            rule.replace(template_interpreter, target_interpreter)
+            for rule in template_settings.get("permissions", {}).get("allow", [])
+        ]
 
     settings_bytes = None
     target_settings_path = target / SETTINGS
@@ -602,10 +646,18 @@ def _settings_plan(root, target, template_settings, interpreter=None, recorded_h
             if replaced:
                 merged, _ = merge_settings(base, substituted)
                 before = base
+        if rules and not isinstance(parsed.get("permissions", {}).get("allow", []), list):
+            return [f"{target_settings_path}: permissions.allow must be a list"], None
+        _grant(merged, rules)
         if merged != parsed:
             settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
     else:
         merged, _ = merge_settings(None, substituted)
+        # A file written whole starts with an empty allow list, never the template's rules:
+        # only the grant puts rules in it, and update does not grant.
+        if "allow" in merged.get("permissions", {}):
+            merged["permissions"]["allow"] = []
+        _grant(merged, rules)
         settings_bytes = (json.dumps(merged, indent=2) + "\n").encode("utf-8")
         before = None
         replaced = {}
@@ -672,8 +724,10 @@ def _prepare(root, target, interpreter=None):
     if refusals:
         return refusals, None
 
+    # The rows come with the list seed, so the grant applies exactly when install writes it.
+    grant = not (target / APPROVED).exists()
     refusals, settings_plan = _settings_plan(
-        root, target, template_settings, interpreter=interpreter
+        root, target, template_settings, interpreter=interpreter, grant=grant
     )
     if refusals:
         return refusals, None
@@ -706,6 +760,11 @@ def _prepare(root, target, interpreter=None):
                 seed = json.loads(data)
                 data = (json.dumps({**seed, "interpreter": interpreter}, indent=2) + "\n").encode(
                     "utf-8"
+                )
+            if rel == APPROVED:
+                template_interpreter = _reader(root).load(root / PROJECT).interpreter
+                data = data.replace(
+                    template_interpreter.encode("utf-8"), target_interpreter.encode("utf-8")
                 )
             writes.append((rel, data))
             seeds_added[rel] = _bytes_sha256(data)
@@ -941,7 +1000,10 @@ def _version_tuple(text):
 def _empty_added():
     return {
         "seeds": {},
-        "settings": {"whole": False, "agent": None, "env": {}, "deny": [], "hooks": {}},
+        "settings": {
+            "whole": False, "agent": None, "env": {}, "deny": [], "allow": [],
+            "allow_whole": False, "hooks": {},
+        },
         "gitignore": {"whole": False, "lines": []},
         "held": [],
     }
@@ -983,6 +1045,11 @@ def _read_added(data, required):
             "agent": agent,
             "env": {_expect(k, str): v for k, v in _expect(raw_settings["env"], dict).items()},
             "deny": [_expect(entry, str) for entry in _expect(raw_settings["deny"], list)],
+            # A record written before the grant has neither key: it granted nothing.
+            "allow": [
+                _expect(rule, str) for rule in _expect(raw_settings.get("allow", []), list)
+            ],
+            "allow_whole": _expect(raw_settings.get("allow_whole", False), bool),
             "hooks": hooks,
         },
         "gitignore": {
@@ -1013,6 +1080,8 @@ def _merge_added(old, run):
         env.setdefault(key, value)
     deny = list(before["deny"])
     deny += [entry for entry in new["deny"] if entry not in deny]
+    allow = list(before["allow"])
+    allow += [rule for rule in new["allow"] if rule not in allow]
     hooks = {event: list(groups) for event, groups in before["hooks"].items()}
     for event, groups in new["hooks"].items():
         have = hooks.setdefault(event, [])
@@ -1026,6 +1095,8 @@ def _merge_added(old, run):
             "agent": before["agent"] if before["agent"] is not None else new["agent"],
             "env": env,
             "deny": deny,
+            "allow": allow,
+            "allow_whole": before["allow_whole"] or new["allow_whole"],
             "hooks": hooks,
         },
         "gitignore": {
@@ -1280,7 +1351,8 @@ def _hollow(value):
 def _plan_settings(obj, recorded, lines):
     """Take out of `obj` (the project's parsed settings, changed in place) each entry the record
     says install added and the project still holds as written, and prune the containers that
-    emptied. An entry that differs is left and listed. `allow` is never read or written."""
+    emptied. An entry that differs is left and listed. A granted allow rule goes while the list
+    holds it, and an allow list install created goes once that empties it."""
     agent = recorded["agent"]
     if agent is not None and obj.get("agent") == agent:
         del obj["agent"]
@@ -1309,6 +1381,13 @@ def _plan_settings(obj, recorded, lines):
             deny_removed = True
             lines.append(f"remove {SETTINGS} permissions.deny {entry}")
 
+    allow = permissions.get("allow", [])
+    if isinstance(allow, list):
+        for rule in recorded["allow"]:
+            if rule in allow:
+                allow.remove(rule)
+                lines.append(f"remove {SETTINGS} permissions.allow {rule}")
+
     hooks = obj.get("hooks", {})
     events_removed = []
     for event, groups in recorded["hooks"].items():
@@ -1336,6 +1415,8 @@ def _plan_settings(obj, recorded, lines):
     if deny_removed and deny == []:
         del permissions["deny"]
         deny_pruned = True
+    if recorded["allow_whole"] and permissions.get("allow") == []:
+        del permissions["allow"]
     if deny_pruned and not permissions:
         del obj["permissions"]
 

@@ -26,7 +26,12 @@
     ]
   },
   "permissions": {
-    "allow": [],
+    "allow": [
+      "Bash(.venv/Scripts/python.exe .ai-context/tools/start-up/inventory.py)",
+      "Bash(.venv/Scripts/python.exe .ai-context/tools/start-up/write_settings.py)",
+      "Bash(.venv/Scripts/python.exe .ai-context/tools/run-suite/run_suite.py)",
+      "Bash(.venv/Scripts/python.exe .ai-context/tools/cost-summary/cost_summary.py summary tasks/*)"
+    ],
     "deny": [
       "SendMessage",
       "Bash(git add -A)",

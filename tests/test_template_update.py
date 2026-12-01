@@ -506,10 +506,12 @@ def test_seeds_and_the_project_settings_are_never_written(tmp_path, capsys):
 
 
 def test_allow_is_never_written(tmp_path, capsys):
-    """Breaks if update grants the project a permission the owner never gave: `allow` is the
-    owner's alone, and the template's list must not reach it."""
+    """Breaks if update grants the project a permission the owner never gave: update never writes
+    `allow`, so the template's rules reach a project only through install's grant of the rows it
+    ships with the list seed, and a rule the template adds later never arrives by update."""
     own = {"permissions": {"allow": ["Bash(ls)"]}}
     target = _installed(tmp_path, {T.SETTINGS: json.dumps(own, indent=2) + "\n"})
+    granted = json.loads((target / T.SETTINGS).read_bytes())["permissions"]["allow"]
     settings = _template_settings()
     settings["permissions"]["allow"] = ["Bash(echo template)"]
     settings["permissions"]["deny"].append("Bash(a new deny)")
@@ -520,7 +522,7 @@ def test_allow_is_never_written(tmp_path, capsys):
 
     assert rc == 0, capsys.readouterr().err
     written = json.loads((target / T.SETTINGS).read_bytes())
-    assert written["permissions"]["allow"] == ["Bash(ls)"]
+    assert written["permissions"]["allow"] == granted
     assert "Bash(a new deny)" in written["permissions"]["deny"]
 
 
@@ -580,7 +582,8 @@ def test_misshapen_settings_stop(tmp_path, capsys):
 
 def test_missing_settings_are_written_whole(tmp_path, capsys):
     """Breaks if the no-settings branch of the merge returns anything but the template's
-    settings: a project without a settings file would get an empty or partial one."""
+    settings with an empty allow list: a project without a settings file would get an empty or
+    partial one, or update would grant rules, which only install does."""
     target = _installed(tmp_path)
     (target / T.SETTINGS).unlink()
     capsys.readouterr()
@@ -588,8 +591,10 @@ def test_missing_settings_are_written_whole(tmp_path, capsys):
     rc = _update(target, REPO)
 
     assert rc == 0, capsys.readouterr().err
+    expected = _template_settings()
+    expected["permissions"]["allow"] = []
     assert (target / T.SETTINGS).read_bytes() == (
-        json.dumps(_template_settings(), indent=2) + "\n"
+        json.dumps(expected, indent=2) + "\n"
     ).encode("utf-8")
 
 

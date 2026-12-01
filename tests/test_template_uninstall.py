@@ -297,7 +297,10 @@ def _force_remove(function, path, error):
 def _empty_shape():
     return {
         "seeds": {},
-        "settings": {"whole": False, "agent": None, "env": {}, "deny": [], "hooks": {}},
+        "settings": {
+            "whole": False, "agent": None, "env": {}, "deny": [], "allow": [],
+            "allow_whole": False, "hooks": {},
+        },
         "gitignore": {"whole": False, "lines": []},
         "held": [],
     }
@@ -353,6 +356,8 @@ def test_install_records_what_it_added_to_an_empty_repository(tmp_path, capsys):
             "agent": "architecture-strategist",
             "env": template["env"],
             "deny": template["permissions"]["deny"],
+            "allow": template["permissions"]["allow"],
+            "allow_whole": True,
             "hooks": template["hooks"],
         },
         "gitignore": {"whole": True, "lines": TEMPLATE_PATTERNS},
@@ -360,6 +365,7 @@ def test_install_records_what_it_added_to_an_empty_repository(tmp_path, capsys):
     }
     assert len(record["added"]["settings"]["env"]) == 4
     assert len(record["added"]["settings"]["deny"]) == 7
+    assert len(record["added"]["settings"]["allow"]) == 4
     assert len(record["added"]["gitignore"]["lines"]) == len(TEMPLATE_PATTERNS) >= 1
     without = {key: value for key, value in record.items() if key != "added"}
     assert without == json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
@@ -395,17 +401,24 @@ def test_install_records_only_what_it_added(tmp_path, capsys, case):
     for group in (session_group, guard_group):
         for hook in group["hooks"]:
             hook["command"] = hook["command"].replace(PY, OWN_PY)
+    seeds = {
+        rel: _sha((REPO / rel).read_bytes())
+        for rel in T.SEEDS
+        if rel not in ("CLAUDE.md", "pytest.ini", T.PROJECT)
+    }
+    # The list seed is written with the project's interpreter, so its checksum is of those bytes.
+    seeds[T.APPROVED] = _sha(
+        (REPO / T.APPROVED).read_bytes().replace(PY.encode("utf-8"), OWN_PY.encode("utf-8"))
+    )
     assert added == {
-        "seeds": {
-            rel: _sha((REPO / rel).read_bytes())
-            for rel in T.SEEDS
-            if rel not in ("CLAUDE.md", "pytest.ini", T.PROJECT)
-        },
+        "seeds": seeds,
         "settings": {
             "whole": False,
             "agent": "architecture-strategist",
             "env": template["env"],
             "deny": template["permissions"]["deny"][1:],
+            "allow": [rule.replace(PY, OWN_PY) for rule in template["permissions"]["allow"]],
+            "allow_whole": False,
             "hooks": {"SessionStart": [session_group], "PreToolUse": [guard_group]},
         },
         "gitignore": {"whole": False, "lines": [p for p in TEMPLATE_PATTERNS if p != ".venv/"]},
@@ -859,7 +872,7 @@ def test_an_edit_is_left_and_listed(tmp_path, capsys, edit, leave, gone):
 
 def test_a_settings_file_written_whole_is_kept_when_the_project_added_to_it(tmp_path, capsys):
     """Breaks if uninstall deletes the project's own permissions along with a settings file it
-    wrote, or touches `allow`."""
+    wrote, or removes the project's own `allow` entry with the rules install granted."""
     target = _installed_committed(tmp_path)
     _settings_edit(target, lambda obj: obj["permissions"]["allow"].append("Bash(ls)"))
     _commit_all(target)
@@ -1621,3 +1634,52 @@ def test_only_the_fixtures_git_settings_reach_a_case():
     folder = Path(os.environ["XDG_CONFIG_HOME"])
     assert folder.is_dir()
     assert not (folder / "git").exists()
+
+
+# ---- rows granted by install ------------------------------------------------
+
+
+def test_a_record_from_before_the_grant_is_read_as_granting_nothing(tmp_path, capsys):
+    """Breaks if a record written before install granted rows, which has neither `allow` nor
+    `allow_whole`, can no longer be updated or uninstalled: every project installed before the
+    grant existed would be stranded. Such an install granted nothing, so both read as empty."""
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+    assert _install(target) == 0
+    record = _record(target)
+    del record["added"]["settings"]["allow"]
+    del record["added"]["settings"]["allow_whole"]
+    (target / T.RECORD).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8")
+    capsys.readouterr()
+
+    rc = _update(target, REPO)
+
+    assert rc == 0, capsys.readouterr().err
+    settings = _record(target)["added"]["settings"]
+    assert (settings["allow"], settings["allow_whole"]) == ([], False)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("allow", "Bash(x)"), ("allow", [1]), ("allow_whole", "yes")],
+    ids=["allow a string", "allow not strings", "allow_whole not a boolean"],
+)
+def test_update_refuses_a_damaged_allow_record(tmp_path, capsys, key, value):
+    """Breaks if a recorded `allow` that is not a list of strings, or an `allow_whole` that is not
+    true or false, is read: uninstall would then take a string's characters for entries, or prune
+    a list on a value that means nothing."""
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+    assert _install(target) == 0
+    record = _record(target)
+    record["added"]["settings"][key] = value
+    (target / T.RECORD).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8")
+    before = _snapshot(target)
+    capsys.readouterr()
+
+    rc = _update(target, REPO)
+
+    err = capsys.readouterr().err
+    assert rc == 1, err
+    assert "install record cannot be read" in err
+    assert _snapshot(target) == before
