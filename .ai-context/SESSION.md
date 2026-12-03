@@ -15,7 +15,7 @@ Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md
 ## Active assessments
 | topic | host | direction status | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | open | finish the assessment: `/assess-ideas` | 2026-12-03 17:47 |
+| publication-docs | DESKTOP-BQ9IJ92 | open | `/decide-direction publication-docs` | 2026-12-03 17:52 |
 
 ## Open (not tied to one plan)
 Escalations: none
