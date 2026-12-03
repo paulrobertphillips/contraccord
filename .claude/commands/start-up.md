@@ -54,6 +54,21 @@ Argument: `$ARGUMENTS`
      word, in the seed's order, because the rules cite them by name. Only the text after each
      lead-in changes. The code directories line lists exactly the `code_dirs` values, each as one
      backtick span with a trailing slash, and nothing else in backticks on that line.
+   - **The code map bullet:** the rules count the code files an idea would touch from it and from
+     file searches (`.ai-context/loop.md` loop step 2b), so it is proposed, never left at the
+     seed's "none yet". One of two forms, named as the owner's to approve:
+     - **A pointer,** when `CLAUDE.md` already has a code map or the owner names a document that
+       maps the project's design to its code: that document's path in backticks, then a comma and
+       its section's name in double quotes when there is one. Do not read it; step 7 checks it.
+     - **Otherwise, a map by folder.** After the lead-in, one sentence naming the files it came
+       from and saying that it maps folders and packages, not files or design sections. Then one
+       line per proposed code folder, indented by two spaces and starting `- `: the folder in
+       backticks with a trailing slash; each package the inventory lists under it and each
+       flagged entry point under it, as paths; and what it holds, in a few words, only where a
+       file you read says so, citing that file and section. Where no file you read describes the
+       code, each line carries the inventory's facts alone, and the opening sentence says so.
+     No bold text inside the map, and no file counts: the inventory's counts include install's own
+     files.
    - **The "Invariants" body:** each one proposed with the file and line it came from, or
      "None yet." when there is none. Numbered `1.`, `2.`, ... so that rules can cite them.
    - **The "This project's protected files" body:** proposed, or the seed's "None yet." text.
@@ -61,10 +76,11 @@ Argument: `$ARGUMENTS`
    writer reads: notes, then exactly `## Settings` (one fenced `json` block), `## Project
    parameters`, `## Invariants` and `## This project's protected files`.
 7. **Check every path and section the proposal's bodies cite** before showing it. Each backticked
-   path under `.ai-context/`, `.claude/`, `docs/` or a proposed code folder exists (Glob); each
-   quoted section name after a file and a comma is a heading or bold lead-in of that file (Grep).
-   Fix the proposal, not the files. The suite after the write is the deterministic check of the
-   same thing; this step keeps the first run from failing on it.
+   path under `.ai-context/`, `.claude/`, `docs/` or a proposed code folder exists (Glob), and so
+   does the code map's pointer, wherever it is (Glob); each quoted section name after a file and a
+   comma is a heading or bold lead-in of that file (Grep). Fix the proposal, not the files. The
+   suite after the write is the deterministic check of the same thing; this step keeps the first
+   run from failing on it.
 8. **Put the full proposal to the owner**, in the session: every value, with its source. Revise on
    his word and repeat step 7.
 9. **Run the writer's check form** exactly as the approved-tools list writes it, and show its
