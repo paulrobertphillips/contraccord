@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-03 23:39 UTC by architecture-strategist. Reason: row write (`close plan`, root index approved).
+Written: 2026-12-03 23:39 UTC by architecture-strategist. Reason: row write (close plan).
 
 ## Repo
 Branch: main   Suite: not measured yet
