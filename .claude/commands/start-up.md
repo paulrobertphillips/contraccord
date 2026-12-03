@@ -56,17 +56,24 @@ Argument: `$ARGUMENTS`
      backtick span with a trailing slash, and nothing else in backticks on that line.
    - **The code map bullet:** the rules count the code files an idea would touch from it and from
      file searches (`.ai-context/loop.md` loop step 2b), so it is proposed, never left at the
-     seed's "none yet". One of two forms, named as the owner's to approve:
-     - **A pointer,** when `CLAUDE.md` already has a code map or the owner names a document that
-       maps the project's design to its code: that document's path in backticks, then a comma and
-       its section's name in double quotes when there is one. Do not read it; step 7 checks it.
+     seed's "none yet". One of two forms. The owner approves it at the proposal (step 8); no
+     approval label is written into the `CLAUDE.md` line.
+     - **A pointer,** when the owner names a document that maps the project's design to its code,
+       or the `CLAUDE.md` bullet already points to one: that document's path in backticks, then a
+       comma and its section's name in double quotes when there is one. Do not read it; step 7
+       checks it. A pointer already in the bullet is kept.
+     - **An existing inline map is kept as written,** when the `CLAUDE.md` bullet already holds one:
+       show it to the owner, who may approve a change. The seed's "none yet", or any bullet with
+       no map in it, counts as no map: use the next form.
      - **Otherwise, a map by folder.** After the lead-in, one sentence naming the files it came
        from and saying that it maps folders and packages, not files or design sections. Then one
        line per proposed code folder, indented by two spaces and starting `- `: the folder in
        backticks with a trailing slash; each package the inventory lists under it and each
        flagged entry point under it, as paths; and what it holds, in a few words, only where a
        file you read says so, citing that file and section. Where no file you read describes the
-       code, each line carries the inventory's facts alone, and the opening sentence says so.
+       code, each line carries the inventory's facts alone, and the opening sentence says so. When
+       the approved `code_dirs` is empty, the map is one line: no code folder exists yet, and a
+       line is added per folder as coding creates it.
      No bold text inside the map, and no file counts: the inventory's counts include install's own
      files.
    - **The "Invariants" body:** each one proposed with the file and line it came from, or
