@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 14:15 EST by architecture-strategist. Reason: agent deployed (S3 fix coder).
+Written: 2026-12-04 14:23 EST by architecture-strategist. Reason: agent deployed (S3 re-review).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at f0b99dc, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 7e5b353, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s03 — fix round 1, adjudicated; coder running | Re-review the fix commit; the owner rules on W1 before S3 closes | 2026-12-04 14:15 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s03 — fix round 1, coder returned; reviewer running | Adjudicate the re-review; the owner rules on W1 before S3 closes | 2026-12-04 14:23 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
