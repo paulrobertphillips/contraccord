@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 01:31 UTC by architecture-strategist. Reason: row write (close m01plan).
+Written: 2026-12-04 01:41 UTC by architecture-strategist. Reason: escalation (S1 findings on text).
 
 ## Repo
-Branch: main   Suite: not measured yet
+Branch: m06-start-up   Suite: 1145 passed at e8a0dd2, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — go owed | Check S1's entry against the verbatim-slice conditions, record the go, deploy its coder | 2026-12-03 20:31 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned | The owner rules on S1's three findings against the approved README text | 2026-12-03 20:41 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
