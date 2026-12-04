@@ -100,9 +100,10 @@ refuses its file edits to anything but the rules documents and the documents the
 
 **Work is planned at three levels.** A *plan* covers one topic, and its *root index* divides it
 into *milestones*. Each milestone's plan divides it into *slices*, each sized for one run of a
-coding agent. Before a slice is coded, a planner writes its *kickoff*: the files it changes, the
-checks to run and the result each should give. It is written only after the slices before it have
-closed, so it describes the files as they actually stand. Plans live in `tasks/<topic>/`, a folder git ignores.
+coding agent. Before a slice is coded, a planner writes a *kickoff* for it, listing the files the
+slice will change, the checks to run, and the result each check should produce. The planner waits
+until the earlier slices have closed, so the kickoff works from the files as they currently are.
+Plans live in `tasks/<topic>/`, a folder git ignores.
 
 **The owner approves at fixed points:** the root index; for each milestone, permission to write
 its plan, the plan itself, and its close after a final review. Approving a milestone's plan is
