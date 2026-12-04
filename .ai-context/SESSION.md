@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 12:26 UTC by architecture-strategist. Reason: agent deployed (S1 fix coder).
+Written: 2026-12-04 12:34 UTC by architecture-strategist. Reason: agent deployed (S1 re-review).
 
 ## Repo
-Branch: m06-start-up   Suite: 1145 passed at 8d684e7, architecture-strategist
+Branch: m06-start-up   Suite: 1145 passed at 6ae5057, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned; coder running | Re-review S1's second fix-round commit when the coder returns | 2026-12-04 07:26 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — coder returned; reviewer running | Adjudicate S1's re-review of `6ae5057` when it returns | 2026-12-04 07:34 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
