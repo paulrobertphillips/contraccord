@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 10:00 EST by architecture-strategist. Reason: slice close (S2 APPROVE).
+Written: 2026-12-04 10:07 EST by architecture-strategist. Reason: escalation (M1 review, M2).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at da73e71, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 15cee78, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01 — review owed; reviewer running | Adjudicate M1's milestone-close review, then report to the owner | 2026-12-04 10:00 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01 — review returned | The owner rules on M1 review's M2 and on fix slice S3 | 2026-12-04 10:07 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
