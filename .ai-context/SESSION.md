@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 12:55 UTC by architecture-strategist. Reason: escalation (S2 kickoff).
+Written: 2026-12-04 08:49 EST by architecture-strategist. Reason: escalation ruled (S2's O1).
 
 ## Repo
-Branch: m06-start-up   Suite: 1145 passed at 6a4cfb7, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 64b3e71, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s02 — kickoff written | The owner approves S2's eleventh weak point and rules on O2, O3 | 2026-12-04 07:55 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s02 — kickoff written | The owner rules on S2's O2, O3 and the README `SendMessage` item | 2026-12-04 08:49 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
