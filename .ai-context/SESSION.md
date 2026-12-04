@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 01:41 UTC by architecture-strategist. Reason: escalation (S1 findings on text).
+Written: 2026-12-04 02:20 UTC by architecture-strategist. Reason: escalation ruled (S1 fix round).
 
 ## Repo
-Branch: m06-start-up   Suite: 1145 passed at e8a0dd2, architecture-strategist
+Branch: m06-start-up   Suite: 1145 passed at 2f592b5, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned | The owner rules on S1's three findings against the approved README text | 2026-12-03 20:41 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned | Deploy a fresh coder for S1's fix round (Changes 10 and 11), then a fresh re-review | 2026-12-03 21:20 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
