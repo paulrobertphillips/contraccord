@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 12:28 EST by architecture-strategist. Reason: escalation ruled (S3, O1-O4).
+Written: 2026-12-04 12:33 EST by architecture-strategist. Reason: agent deployed (S3 planner).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at 305cf88, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at b729ee9, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s03 — kickoff written | Deploy a fresh planner to write the ruled reasons into the kickoff | 2026-12-04 12:28 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s03 — kickoff written; planner running | Adjudicate the planner's return; the owner approves its text | 2026-12-04 12:33 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
