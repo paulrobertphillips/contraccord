@@ -146,7 +146,7 @@
     },
     "docs/contraccord.html": {
       "protected": false,
-      "sha256": "12b575fb2fd5068430d5c676cdeb6d288db8266be09d3d80656861a31f9e54d5"
+      "sha256": "98b1cf76442c20f0e0e7b1e91a06c631e3203348776eaf75e7b37242a84a6b13"
     },
     "tests/test_approved_tools.py": {
       "protected": true,
