@@ -1,115 +1,126 @@
 # `contraccord`
 
-For when you can't review every AI-generated diff. `contraccord` coordinates coding agents under human-approved plans: independent reviewers verify changes, safeguards are tested against deliberate violations, and the planning session cannot edit code. You retain control at defined milestones. Repository template, with install, update and uninstall.
+A development system for one person who has AI coding agents write the code of a long-lived
+project: written rules, agent definitions, commands, hooks and tests, kept in the project's own
+repository.
 
----
+**Status.** A proof of concept. `contraccord` has so far been used with trade analysis projects,
+on Windows only.
 
-## 1. Overview
-
-`contraccord` is a development system for one person who has AI coding agents write the code of a
-long-lived project. It is not a program you run. It is a set of files kept in your repository
-beside your code: written rules, six agent definitions, nine commands, a few small scripts, the
-hooks and permission rules that hold some of the rules mechanically, and tests that check those
-rules stay in place.
-
-Its starting point is that an agent's report is a claim, not evidence. Each change is written by
-one agent and checked by the test suite and by a second agent that did not write it, inside a plan
-you approved. The agent you talk to plans the work and settles disagreements between the others,
-but it cannot edit code and it decides nothing.
-
-**The name.** `contraccord` is a coined name drawing on *contra* (challenge and independent
-scrutiny) and *accord* (agreement and cooperation). Its inspiration began with *Nullius in verba*,
-the Royal Society's motto, roughly "on the word of no one." The idea is **aligned in purpose,
-independent in judgment**: agents cooperate on shared work, but independent checks determine
-whether it is accepted.
+**The technical report.** [`docs/contraccord.html`](docs/contraccord.html) describes the design
+in full: the problem it addresses, who is involved, how work flows, what enforces each rule, and
+where the design is weak. GitHub shows an `.html` file as source code, so to read the report,
+download the file and open it in a browser. Install also copies it into each project it is
+installed in.
 
 **Contents:**  
-[2. The problem](#2-the-problem)  
+[1. What it is](#1-what-it-is)  
+[2. What it is not](#2-what-it-is-not)  
 [3. How it works](#3-how-it-works)  
-[4. Key features](#4-key-features)  
-[5. Repository structure](#5-repository-structure)  
-[6. Commands](#6-commands)  
-[7. Agents](#7-agents)  
-[8. Tools and settings](#8-tools-and-settings)  
-[9. Requirements](#9-requirements)  
+[4. Getting started](#4-getting-started)  
+[5. Method and evidence](#5-method-and-evidence)  
+Reference:  
+[6. Repository structure](#6-repository-structure)  
+[7. Commands](#7-commands)  
+[8. Agents](#8-agents)  
+[9. Tools and settings](#9-tools-and-settings)  
 [10. Adopting it](#10-adopting-it)  
-[11. What it is not](#11-what-it-is-not)  
-[12. What the surveys did not find elsewhere](#12-what-the-surveys-did-not-find-elsewhere)  
-[13. Licence](#13-licence)  
+[11. Licence](#11-licence)  
 
 ---
 
-## 2. The problem
+## 1. What it is
 
-When agents write most of the code, you can no longer read every change, and an agent saying it
-tested something is not a test. The rules here are written against three ways this goes wrong:
+Coding agents can write a project's code faster than one person can read it. Once the
+project's owner stops reading every change, there has to be another way to know the work is
+right and to keep the owner in charge of it. Four problems stand in the way:
 
-* a test is written that cannot fail, so a broken protection looks proven;
-* the agent that wrote a change is also the one that reports it correct;
-* the agent you talk to starts doing the work itself, so nobody checks that work.
+* **An agent's word.** The agent that wrote a change reports it correct. Its report is a claim,
+  and code that looks right can be wrong in ways its author does not see.
+* **Tests that cannot fail.** A test that cannot fail makes a broken protection look proven, and
+  the suite stays green.
+* **The agent doing the work itself.** If the agent the owner talks to writes the
+  code, nobody independent checks it, and decisions the owner meant to keep are made along the
+  way.
+* **Context cost.** Long-running work builds up context. An agent resumed for another round
+  carries its whole earlier context into every call, and a plan read whole is paid for on every
+  read.
 
-`contraccord` answers each with a rule and, where it can, a mechanism:
+`contraccord` answers each:
 
-* a protection counts as proven only when a deliberate break of it makes a test fail;
-* whoever writes a change does not review it, and the reviewer gets the change, not the author's
-  reasoning;
-* the session that plans cannot edit code, and a hook refuses its edits.
+* **Nothing is accepted on an agent's word.** Every change is checked by the test suite and by a
+  second agent that did not write it, against a plan the owner approved.
+* **Every protection is shown able to fail** before it is relied on: a test that guards a rule
+  must catch a deliberate break of that rule.
+* **The agent the owner talks to plans and checks, and decides nothing.** It is barred from
+  editing code; the owner sets direction and approves at fixed points.
+* **Fresh agents and layered plans.** No agent is resumed: each one is new and briefed from files
+  on disk. Plans are split into levels, so each agent reads only the level it needs.
+
+**Human oversight** is kept without reading every diff. Every plan's folder has the same layout,
+so the owner can see how far any piece of work has got; every report to the owner follows one
+writing standard; and work stops for the owner at fixed points and when a named trigger fires.
+
+It is not a program to run. It is installed into a project's repository, beside its code, as
+written rules, agent definitions, commands, and the hooks, permission rules and tests that hold
+some of those rules mechanically. Claude Code loads them. The report sets out each problem with
+the rule that answers it.
+
+**The name.** `contraccord` is a coined word drawing on *contra*, challenge and independent
+scrutiny, and *accord*, agreement and cooperation. It began with *Nullius in verba*, the Royal
+Society's motto, roughly "on the word of no one". The design follows the same line: agents
+cooperate on shared work, and independent checks decide whether that work is accepted.
+
+---
+
+## 2. What it is not
+
+* **Not measured against another way of working.** It claims no gain in speed, cost or the time
+  the owner spends reviewing.
+* **Not for a team.** It is built for one owner, not for a team or an organisation.
+* **Not a proof that the owner approved something.** The agent that receives the owner's
+  approval writes the record of it, and nothing checks that record against what the owner said.
+* **Not as broad as others in the field.** It has no review by another vendor's model, no
+  parallel worktrees, no support for other agent hosts, no dashboards or telemetry of agent runs,
+  and no scenario tests for its rules. The landscape survey (section 5) found each of these
+  elsewhere.
+
+The report's section on where the design is weak lists the rest, each with how it arises and
+what it costs.
 
 ---
 
 ## 3. How it works
 
-The rules use a few words of their own. Each is defined here where it first appears.
+**The owner** is the one person the system works for. The owner sets direction, approves plans
+and rules on questions. The agents propose; the owner decides.
 
-**You are the owner.** The rules call the person who sets direction, approves plans and rules on
-questions the owner. The agents propose; only you decide.
+**The main session is the architecture-strategist.** The session the owner talks to turns the
+owner's direction into plans, deploys the other agents and settles their disagreements. A hook
+refuses its edits to anything but the rules documents and the documents the project lists.
 
-**The main session is the architecture-strategist.** The session you talk to runs as an agent
-named `architecture-strategist`. It turns your direction into plans, deploys the other agents, and
-settles their disagreements. Inside the repository it may edit only the rules documents and the
-documents your project lists, and a hook enforces that.
+**Work is planned at three levels.** A *plan* covers one topic, and its *root index* divides it
+into *milestones*. Each milestone's plan divides it into *slices*, each sized for one run of a
+coding agent. Before a slice is coded, a planner writes its *kickoff*: the files it changes, the
+checks to run and the result each should give, against the files as they stand once the slices
+before it have closed. Plans live in `tasks/<topic>/`, a folder git ignores.
 
-**Work is planned at three levels.** A *plan* covers one topic, such as a feature. Its *root index*
-divides it into *milestones*. Each milestone has its own plan, divided into *slices*, each sized
-for one run of a coding agent. Before a slice is coded, a planner agent writes its *kickoff*: the
-files it changes, the checks to run and the result each should give. Plans live in
-`tasks/<topic>/`, a folder git ignores.
-
-The levels set where you are asked: you approve the root index and each milestone's plan, and
-that approval is the go for every slice in the milestone, so you do not approve each change one by
-one. Each slice is sized for one fresh coding agent to finish in one run, and its kickoff is
-written once the slices before it have closed, against the files as they then stand, not against
-the plan's wording.
-
-**You approve at fixed points.** You approve the root index. For each milestone you give
-permission to write its plan, approve that plan, and close the milestone after its final review.
-Between those points the work goes on without you, slice after slice. It stops early only on an
-*escalation*, when one of four named triggers fires. The main session then records where the work
-stands, reports to you and waits for your ruling. The four triggers are:
-
-1. **A change of direction.** Something found in a slice would change a milestone's objective or
-   what counts as done, or the topic's goal, end state or list of milestones.
-2. **An assumption nobody has measured.** An analysis agent or a kickoff cannot go on without
-   assuming something it has not measured, and the result depends on it. You hear of it before
-   anything is built on it.
-3. **Anything unexpected that is more than trivial.** A surprise is *trivial* only when all four of
-   these hold: the main session can resolve it inside the approved plan; no slice's objective,
-   files or what counts as done changes; nothing unmeasured is assumed; and you would not
-   plausibly have ruled differently. The main session resolves a trivial one itself, records it,
-   and lists it for you at the next scheduled stop, the milestone's close. Anything else comes to
-   you.
-4. **A decision you keep.** It changes what your project's `CLAUDE.md` names as live risk; it costs
-   money, creates an account, or needs your credentials or an administrator prompt; it is hard to
-   reverse or faces the public; two principles genuinely conflict; or it changes how the system
-   fundamentally operates.
-
-When in doubt, it comes to you.
+**The owner approves at fixed points:** the root index; for each milestone, permission to write
+its plan, the plan itself, and its close after a final review. Approving a milestone's plan is
+the go for every slice in it. Between those points the work stops for the owner on an
+*escalation*, when one of four named triggers fires: a change of direction, an assumption nobody
+has measured, anything unexpected that is more than trivial, or a decision the owner keeps, such
+as one that costs money or
+faces the public. It also stops when a deployment fails or a permission is denied, and when a
+third slice is added beyond those the milestone's plan named. A surprise is *trivial* only when
+four written conditions hold; the main session then resolves it, records it, and lists it for the
+owner at the milestone's close. When in doubt, it goes to the owner.
 
 **Each slice runs the same way, with a fresh agent at each step:**
 
 ```mermaid
 flowchart TD
-    A["the milestone's plan, approved by you"]
+    A["the milestone's plan, approved by the owner"]
     B["a planner writes the slice's kickoff"]
     C["the main session checks it and gives the go"]
     D["a coder writes the code and its tests, runs the checks, commits once"]
@@ -118,75 +129,101 @@ flowchart TD
     A --> B --> C --> D --> E --> F
 ```
 
-No agent is resumed or messaged after it reports. A resumed agent carries its whole prior context
-into every call, and how that context is compacted cannot be managed from outside the agent, so the
-only way to control what an agent carries is to deploy a fresh one each time, briefed from the files
-on disk. The suite decides: a failing suite blocks a change, and a test is never
-weakened to let a change pass.
+No agent is resumed or messaged after it reports. Each is briefed from the files on disk, and the
+settings deny the one tool that would continue a finished agent. The suite decides: a failing
+suite blocks a change, and a test is never weakened to let a change pass.
 
-**A protection must be shown able to fail.** A *protection* is a test that guards a rule. A
-*mutation* is a deliberate break of what that test guards, made on a copy of the repository. For
-each protection a slice adds or relies on, the kickoff names one mutation per clause of the rule
-(a rule containing "and" or "or" has at least two clauses). The coder runs each before committing
-and reports which assertion failed and on what value, and the reviewer runs them again.
+**A protection must be shown able to fail.** For each test that guards a rule, a slice that adds
+or relies on it names one deliberate break, a *mutation*, per clause of the rule. The coder runs
+each before committing and reports which assertion failed and on what value, and the reviewer
+runs them again.
 
-**Some files are protected.** The agent definitions, the list of commands the main session may run,
-the project settings file, every test whose docstring states an invariant, and the files your
-project adds to the list change only with your explicit approval. For a change to be applied
-exactly as you approved it, you approve the text itself: a coder applies it word for word, and a
-reviewer checks that the commit is that text.
+**Some files change only with the owner's approval:** the agent definitions, the list of
+commands the main session may run, the project settings file, every test whose docstring states
+an invariant, and the files the project adds to the list. For these the owner can approve the
+text itself: a coder
+applies it word for word, and a reviewer checks that the commit is that text.
 
-**Where the work stands is written down.** [`SESSION.md`](.ai-context/SESSION.md) says where all
-work stands, in one screen. A hook prints it at the start of every session. `/checkpoint` writes
-it at each point the loop names, and `/resume-plan` checks it against git and the running agents
-after the session is cleared or compacted.
+**Where the work stands is written down** in [`SESSION.md`](.ai-context/SESSION.md), in one
+screen, which a hook prints at the start of every session.
 
-The full loop, step by step, is in [`.ai-context/loop.md`](.ai-context/loop.md).
-
-A longer account of the system, written as a page to open in a browser, is
-[`docs/contraccord.html`](docs/contraccord.html).
+The full loop is in [`.ai-context/loop.md`](.ai-context/loop.md). The report walks through it,
+with the reason for each rule.
 
 ---
 
-## 4. Key features
+## 4. Getting started
 
-* **Roles that do not overlap.** Six agents, each with one job: plan, write a slice's kickoff,
-  code, review, research, and size an idea. See [Agents](#7-agents).
-* **An edit guard on the main session.** A hook refuses the main session's edits to code, tests
-  and scripts inside the repository. Its stated limits are in its docstring; a file written through
-  the shell is one of them.
-* **Fresh agents only.** The one tool that continues a finished agent, `SendMessage`, is denied in
-  the settings, and a test keeps the deny in place.
-* **Independent review.** The reviewer audits the diff against the kickoff and the invariants. It
-  receives the work, not the coder's reasoning, and re-runs the suite and the mutations itself.
-* **One mutation per clause** for every protection a change adds or relies on, run before the
-  commit and again in review.
-* **Tests that guard the rules themselves.** They fail if the deny rules, the approved-tools list,
-  the session settings, the edit guard or the session record drift from what the rules say, or if a
-  rules document cites a file or section that does not exist.
-* **A default-deny tools list.** The main session runs only the commands listed in
-  [`.ai-context/tools/APPROVED.md`](.ai-context/tools/APPROVED.md). It ships with four rows that
-  running install grants: the inventory, the settings writer's check, the suite runner and the cost
-  summary. Every other row is your dated approval of one command with one behaviour.
-* **Git guardrails.** The settings deny the plain forms of `git add -A`, `git stash` and
-  `git push`, and every agent definition forbids bulk staging and stashing in every form.
-* **Named escalation triggers** and a written test for "trivial": the work stops for you only on a
-  named trigger, and each trivial ruling is listed for you at the next scheduled stop.
-* **Exact-text approval** for changes to protected files.
-* **A session record with a fixed schema.** At most 40 lines, checked by the suite.
-* **An ideas log.** Each idea is triaged before any plan: worth a plan, worth bundling with others,
-  or recorded with a trigger to revisit it. Rejected ideas stay, with their reason.
-* **A writing standard** for every report: each problem says how it arises, what it costs and
-  whether it changes the design. `/elaborate` explains any item for a reader who has not followed
-  the work.
-* **A cost estimate per plan step,** from the session transcripts, at plan close.
-* **One settings file for your project's values,**
-  [`.ai-context/project.json`](.ai-context/project.json), read through one reader that refuses a
-  broken file.
+Requirements:
+
+* Claude Code, which loads the agents, commands, hooks and permission rules from `.claude/`.
+* Python 3 with pytest. The tests and the tools use only pytest and the standard library. Used with
+  Python 3.14.
+* git. Install and uninstall call it to check that the project is a clean work tree. The suite lists the files it scans with git, so it runs only in a git work tree.
+* Windows. The tests and the install, update and uninstall commands have been run on Windows
+  only; macOS and Linux are untested. The hooks run the interpreter named in
+  `.ai-context/project.json`, which ships with a Windows path. [Adopting it](#10-adopting-it)
+  says how to name another before installing.
+
+In brief: commit the project so that its work tree is clean, run install from a checkout of this
+repository, run the suite and commit, then open the project in Claude Code and run `/start-up`.
+For a first look at the system, run `/quick-start` first and ask it anything.
+[Adopting it](#10-adopting-it) gives each step in full, with update and removal.
 
 ---
 
-## 5. Repository structure
+## 5. Method and evidence
+
+Before this README was written, three surveys compared the system with what already exists, so
+that its public description would not claim as new something other projects already do. The
+system's `research-reviewer` agent ran them on 2 November 2026, while publishing the system as a
+template was being assessed:
+
+* **The landscape survey** asked what exists near it: about 45 agent workflow collections,
+  agentic development frameworks and published methods, 18 of them read from their own README.
+* **The human-in-the-loop survey** asked where other tools ask a person to approve, and what
+  the research says about whether approvals work: 15 tools and methods, one agent framework and
+  two vendor guides, read mostly at documentation level.
+* **The context survey** asked how other tools decide when to compact or clear a session: the
+  agent host's own documentation, 9 templates, plugins or hook kits, 10 other agentic tools, 2
+  engineering posts and 11 papers or reports.
+
+In the landscape and context surveys each finding was marked verified, if it was seen directly that
+day in a response, a file or a command's output, or read, if it came from documentation or a search
+summary. The human-in-the-loop survey ran nothing outside the repository, so every finding in it is
+read. "Not found" mostly rests on reading other projects' documentation, not running them, and one
+of the closest matches was six weeks old with no stars, so more like it probably exist. The surveys
+describe the system as it stood on that date, in the project where it was developed.
+
+The surveys are not published. They are agents' reports, and by the system's own starting point an
+agent's report is a claim, not evidence, so each row names the files where a reader can check the
+trait directly. On 3 December 2026 a second agent checked each claim in this section against the
+passage it rests on. It did not re-run any survey, so it checked that each claim matches its
+source, not the surveys' own findings.
+
+Each row below is a trait not found among those surveyed. Why it matters names the problem from
+[section 1](#1-what-it-is) the trait answers, and what goes wrong without it.
+The Survey column names the survey, or the surveys, that did not find it.
+
+| What it does | Why it matters | Survey | Where it is |
+|:--|:--|:--|:--|
+| Every protection a change adds is shown able to fail. Each clause gets its own mutation, run before commit, reported with the assertion that failed and on what value, and run again by the reviewer. | *Tests that cannot fail.* A test that cannot fail looks the same as one that works until the day it is needed. This finds it before the commit. | The landscape survey | `.ai-context/README.md`, `.ai-context/plans.md`, `.ai-context/templates/kickoff.md` |
+| Tests guard the system's own rules. They fail if the deny rules, the approved-tools list, the session settings or the edit guard drift from what the rules say. The survey read other projects' READMEs, not their test folders, so this rests on their READMEs not describing such tests. | *Tests that cannot fail.* A hook or permission rule can be edited away while the suite stays green. Here the suite goes red instead. | The landscape survey | `tests/test_git_deny_rules.py`, `tests/test_approved_tools.py`, `tests/test_settings_guard.py`, `tests/test_strategist_edit_guard.py` |
+| No agent is ever resumed. The harness denies the one tool that continues a finished agent, and a test keeps that rule in place. | *Context cost.* A resumed agent carries its whole earlier context into every call, so each round costs more than the last. A fresh agent briefed from disk starts small. | The landscape survey; the context survey | `.claude/settings.json`, `tests/test_subagent_freshness.py` |
+| The session that orchestrates is defined as deciding nothing: it plans and adjudicates, and the owner decides. A hook also refuses its edits to anything but its listed documents. The landscape survey found an orchestrator barred from editing in a few projects; the human-in-the-loop survey found none that both strips the orchestrator of decisions and enforces its no-code boundary in the harness. Measured on Windows only. | *The agent doing the work itself.* The agent the owner talks to cannot quietly write the code, or make the owner's decisions. | The human-in-the-loop survey; the landscape survey | `.ai-context/README.md`, `.claude/agents/architecture-strategist.md`, `.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py` |
+| Protected files can be approved word for word. The owner approves the exact text, a coder applies it exactly, and a reviewer checks that the diff is that text. | *An agent's word.* What lands in the files that hold the rules is the text the owner approved, not an agent's rewording of it. | The human-in-the-loop survey; the landscape survey | `.ai-context/plans.md` |
+| "Trivial" has a written test of four conditions, and every trivial ruling is listed for the owner at the next scheduled stop. | *Human oversight.* A small decision made on the owner's behalf is not lost; the owner sees each one at the next stop. | The human-in-the-loop survey | `.ai-context/loop.md` |
+| Plans have three levels, a root index, a milestone plan and a slice kickoff, each written by one role. | *Context cost; human oversight.* Each agent reads only the level of plan it needs, not the whole plan. Every topic's folder has the same layout, so the owner can see at any time how far the work has got. | The landscape survey | `.ai-context/loop.md`, `.ai-context/templates/index.md`, `.ai-context/templates/plan.md`, `.ai-context/templates/kickoff.md` |
+| Rejected ideas are kept with their reason, in a log with classes and revisit triggers, so they are not proposed again. | *Human oversight.* A ruling the owner made holds. A later session that does not know why an idea was turned down finds the reason in the log, so the owner does not rule on it twice. | The landscape survey | `.ai-context/ideas/rules.md` |
+| Every report follows one writing standard: each problem says how it arises, what it costs, and whether it changes the design. | *Human oversight.* The owner rules on reports, not on every diff, so each report has to carry what a ruling needs. | The landscape survey | `.ai-context/templates/writing.md` |
+| A reset is reconciled, not trusted. On resume, every agent the record names is marked found or lost, and work it had not reported is treated as unverified. Whether it is safe to clear depends on whether an agent is still running. | *An agent's word.* Work an agent was doing when the session reset is not taken as finished or correct until it is checked. | The context survey | `.claude/commands/resume-plan.md`, `.claude/commands/checkpoint.md` |
+
+---
+
+**Sections 6 to 10 are reference:** the files the system adds to a project, the full command,
+agent and tool tables, and how to install, update and remove it.
+
+## 6. Repository structure
 
 ```
 contraccord/
@@ -210,7 +247,7 @@ contraccord/
     agents/                    six agent definitions
     commands/                  nine commands
     settings.json              hooks, permissions and environment (merged)
-  docs/                        a page explaining the system
+  docs/                        the technical report on the design
   tests/                       the tests that guard the rules; test_template_*.py are not installed
   .gitignore                   (merged)
   CLAUDE.md                    your project's values (seed)
@@ -226,7 +263,7 @@ it. [Adopting it](#10-adopting-it) says how each is treated.
 
 ---
 
-## 6. Commands
+## 7. Commands
 
 Each command is a file in [`.claude/commands/`](.claude/commands/). A `<topic>` is the name of a
 plan's folder, `tasks/<topic>/`: lowercase letters and digits, in words joined by hyphens. Every
@@ -246,7 +283,7 @@ command that takes a topic refuses any other form.
 
 ---
 
-## 7. Agents
+## 8. Agents
 
 Each agent is a file in [`.claude/agents/`](.claude/agents/). The model is the one its definition
 names.
@@ -264,7 +301,7 @@ A milestone's final review runs on `opus` by an override in its brief.
 
 ---
 
-## 8. Tools and settings
+## 9. Tools and settings
 
 The scripts are in [`.ai-context/tools/`](.ai-context/tools/).
 
@@ -312,26 +349,13 @@ an approval; `invariants_heading`, the heading in `CLAUDE.md` that opens your in
 
 ---
 
-## 9. Requirements
-
-* Claude Code, which loads the agents, commands, hooks and permission rules from `.claude/`.
-* Python 3 with pytest. The tests and the tools use only pytest and the standard library. Used with
-  Python 3.14.
-* git. Install and uninstall call it to check that your project is a clean work tree. The suite lists the files it scans with git, so it runs only in a git work tree.
-* Windows. The tests and the install, update and uninstall commands have been run on Windows
-  only; macOS and Linux are untested. The hooks run the interpreter named in
-  `.ai-context/project.json`, which ships with a Windows path. [Adopting it](#10-adopting-it)
-  says how to name your own before installing.
-
----
-
 ## 10. Adopting it
 
 You adopt it with one script, [`template.py`](.ai-context/tools/template/template.py), run from a
 checkout of this repository against your project's folder. It has four commands: `install`, once;
 `update`, to take a newer version; `uninstall`, to take it out; and `manifest`, which rebuilds the
 template's own file list and is for whoever maintains the template. Run it yourself, from a
-terminal (see [Tools and settings](#8-tools-and-settings) for why no session runs it).
+terminal (see [Tools and settings](#9-tools-and-settings) for why no session runs it).
 
 Each command decides everything before it writes anything. Exit code 0 means it finished; 2, that
 its command line was wrong, and it wrote nothing; 3, that a check after writing failed (install and
@@ -365,7 +389,7 @@ that record.
 * The hooks need an interpreter that exists, and install checks for it before it finishes. The
   seed names `.venv/Scripts/python.exe`, a Windows path inside your project. To use another,
   commit your own `.ai-context/project.json` first, with all five settings listed under
-  [Tools and settings](#8-tools-and-settings): install keeps your file and writes its interpreter
+  [Tools and settings](#9-tools-and-settings): install keeps your file and writes its interpreter
   into the hook commands, and into the rows it grants and their rules. A command on your path, such as `python`, works too.
 
 Run install from a terminal, into a project with no `.ai-context/project.json` of its own, and
@@ -416,7 +440,7 @@ that the seed shows, and filling them in is yours.
    file. You approve, then run the write yourself, from the command it shows. It never runs that
    itself, for the same reason no session runs the template script: the flag is your approval. The
    inventory, the check and the suite runner are three of the rows install granted (see
-   [Tools and settings](#8-tools-and-settings)).
+   [Tools and settings](#9-tools-and-settings)).
 4. The write changes `.ai-context/project.json`, three sections of `CLAUDE.md` and the session
    record's `Written:` line, then writes a file named `started` in `.ai-context/`, last. It runs
    once: to run start-up again, you delete that file by hand. The approver you give must match the
@@ -483,62 +507,6 @@ settings file laid out in another way comes back in a two-space layout.
 
 ---
 
-## 11. What it is not
-
-* **Not measured against another way of working.** It claims no gain in speed, cost or the time you
-  spend reviewing.
-* **Not for a team.** It is built for one owner, not for a team or an organisation.
-* **Not a proof that you approved something.** The agent that receives your approval writes the
-  record of it, and nothing checks that record against what you said.
-* **Not as broad as others in the field.** It has no review by another vendor's model, no parallel
-  worktrees, no support for other agent hosts, no dashboards or telemetry of agent runs, and no
-  scenario tests for its rules.
-
----
-
-## 12. What the surveys did not find elsewhere
-
-Before this page was written, three surveys compared the system with what already exists, so that
-its public description would not claim as new something other projects already do. The system's
-`research-reviewer` agent ran them on 2 November 2026, while publishing the system as a template
-was being assessed:
-
-* **The landscape survey** asked what exists near it: about 45 agent workflow collections,
-  agentic development frameworks and published methods, 18 of them read from their own README.
-* **The human-in-the-loop survey** asked where other tools ask a person to approve, and what
-  the research says about whether approvals work: 15 tools and methods, one agent framework and
-  two vendor guides, read mostly at documentation level.
-* **The context survey** asked how other tools decide when to compact or clear a session: the
-  agent host's own documentation, 9 templates, plugins or hook kits, 10 other agentic tools, 2
-  engineering posts and 11 papers or reports.
-
-In the landscape and context surveys each finding was marked verified, if it was seen directly that
-day in a response, a file or a command's output, or read, if it came from documentation or a search
-summary. The human-in-the-loop survey ran nothing outside the repository, so every finding in it is
-read. "Not found" mostly rests on reading other projects' documentation, not running them, and one
-of the closest matches was six weeks old with no stars, so more like it probably exist. The surveys
-are not published. They are agents' reports, and by the system's own starting point an agent's
-report is a claim, not evidence, so each row names the files where you can check the trait for
-yourself.
-
-Each row below is a trait not found among those surveyed. The Survey column names the survey, or the
-surveys, that did not find it.
-
-| What it does | Survey | Where it is |
-|:--|:--|:--|
-| Every protection a change adds is shown able to fail. Each clause gets its own mutation, run before commit, reported with the assertion that failed and on what value, and run again by the reviewer. | The landscape survey | `.ai-context/README.md`, `.ai-context/plans.md`, `.ai-context/templates/kickoff.md` |
-| Tests guard the system's own rules. They fail if the deny rules, the approved-tools list, the session settings or the edit guard drift from what the rules say. | The landscape survey | `tests/test_git_deny_rules.py`, `tests/test_approved_tools.py`, `tests/test_settings_guard.py`, `tests/test_strategist_edit_guard.py` |
-| No agent is ever resumed. The harness denies the one tool that continues a finished agent, and a test keeps that rule in place. | The landscape survey; the context survey | `.claude/settings.json`, `tests/test_subagent_freshness.py` |
-| The session that orchestrates is defined as deciding nothing: it plans and adjudicates, and the owner decides. A hook also refuses its edits to anything but its listed documents. An orchestrator barred from editing was found in a few projects; one also stripped of decisions was not. Measured on Windows only. | The human-in-the-loop survey | `.ai-context/README.md`, `.claude/agents/architecture-strategist.md`, `.ai-context/tools/strategist-edit-guard/strategist_edit_guard.py` |
-| Protected files can be approved word for word. The owner approves the exact text, a coder applies it exactly, and a reviewer checks that the diff is that text. | The human-in-the-loop survey; the landscape survey | `.ai-context/plans.md` |
-| "Trivial" has a written test of four conditions, and every trivial ruling is listed for the owner at the next scheduled stop. | The human-in-the-loop survey | `.ai-context/loop.md` |
-| Plans have three levels, a root index, a milestone plan and a slice kickoff, each written by one role. | The landscape survey | `.ai-context/loop.md`, `.ai-context/templates/index.md`, `.ai-context/templates/plan.md`, `.ai-context/templates/kickoff.md` |
-| Rejected ideas are kept with their reason, in a log with classes and revisit triggers, so they are not proposed again. | The landscape survey | `.ai-context/ideas/rules.md` |
-| Every report follows one writing standard: each problem says how it arises, what it costs, and whether it changes the design. | The landscape survey | `.ai-context/templates/writing.md` |
-| A reset is reconciled, not trusted. On resume, every agent the record names is marked found or lost, and work it had not reported is treated as unverified. Whether it is safe to clear depends on whether an agent is still running. | The context survey | `.claude/commands/resume-plan.md`, `.claude/commands/checkpoint.md` |
-
----
-
-## 13. Licence
+## 11. Licence
 
 MIT. See [LICENSE](LICENSE).
