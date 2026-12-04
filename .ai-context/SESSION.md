@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-04 00:47 UTC by architecture-strategist. Reason: row write (m01plan drafted).
+Written: 2026-12-04 01:31 UTC by architecture-strategist. Reason: row write (close m01plan).
 
 ## Repo
 Branch: main   Suite: not measured yet
@@ -9,7 +9,7 @@ Tree: clean
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01plan drafted | The owner approves `m01/plan.md` and S1's README text, or sends it back | 2026-12-03 19:47 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — go owed | Check S1's entry against the verbatim-slice conditions, record the go, deploy its coder | 2026-12-03 20:31 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
