@@ -19,7 +19,6 @@ installed in.
 [3. How it works](#3-how-it-works)  
 [4. Getting started](#4-getting-started)  
 [5. Method and evidence](#5-method-and-evidence)  
-Reference:  
 [6. Repository structure](#6-repository-structure)  
 [7. Commands](#7-commands)  
 [8. Agents](#8-agents)  
@@ -97,7 +96,7 @@ and rules on questions. The agents propose; the owner decides.
 
 **The main session is the architecture-strategist.** The session the owner talks to turns the
 owner's direction into plans, deploys the other agents and settles their disagreements. A hook
-refuses its edits to anything but the rules documents and the documents the project lists.
+refuses its file edits to anything but the rules documents and the documents the project lists.
 
 **Work is planned at three levels.** A *plan* covers one topic, and its *root index* divides it
 into *milestones*. Each milestone's plan divides it into *slices*, each sized for one run of a
