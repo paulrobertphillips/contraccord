@@ -110,9 +110,8 @@ its plan, the plan itself, and its close after a final review. Approving a miles
 the go for every slice in it. Between those points the work stops for the owner on an
 *escalation*, when one of four named triggers fires: a change of direction, an assumption nobody
 has measured, anything unexpected that is more than trivial, or a decision the owner keeps, such
-as one that costs money or
-faces the public. It also stops when a deployment fails or a permission is denied, and when a
-third slice is added beyond those the milestone's plan named. A surprise is *trivial* only when
+as one that costs money or faces the public. It also stops when a deployment fails or a permission
+is denied, and when a third slice is added beyond those the milestone's plan named. A surprise is *trivial* only when
 four written conditions hold; the main session then resolves it, records it, and lists it for the
 owner at the milestone's close. When in doubt, it goes to the owner.
 
