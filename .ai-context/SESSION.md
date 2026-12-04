@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-03 23:39 UTC by architecture-strategist. Reason: row write (close plan).
+Written: 2026-12-04 00:47 UTC by architecture-strategist. Reason: row write (m01plan drafted).
 
 ## Repo
 Branch: main   Suite: not measured yet
@@ -9,7 +9,7 @@ Tree: clean
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01plan owed | Get the owner's permission to formulate M1 (the audit reviewer runs first) | 2026-12-03 18:39 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01plan drafted | The owner approves `m01/plan.md` and S1's README text, or sends it back | 2026-12-03 19:47 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
