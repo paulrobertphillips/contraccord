@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 18:14 EST by architecture-strategist. Reason: slice close (S3, W1 no rework).
+Written: 2026-12-04 18:20 EST by architecture-strategist. Reason: agent deployed (M1 re-review).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at 1f94165, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 16cfeb5, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01 — review owed | Deploy the milestone-close re-review on Opus over S3 (`d39583f..7e5b353`) | 2026-12-04 18:14 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01 — review owed; reviewer running | Adjudicate the milestone-close re-review (`m01/review_r2.md`), then report M1 to the owner | 2026-12-04 18:20 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
