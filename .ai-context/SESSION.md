@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 02:41 UTC by architecture-strategist. Reason: escalation (S1 re-review).
+Written: 2026-12-04 12:21 UTC by architecture-strategist. Reason: escalation ruled (S1 residuals).
 
 ## Repo
-Branch: m06-start-up   Suite: 1145 passed at 1ba01b0, architecture-strategist
+Branch: m06-start-up   Suite: 1145 passed at 8d5b56a, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned | The owner rules on S1's two residual findings from the re-review | 2026-12-03 21:41 |
+| publication-docs | DESKTOP-BQ9IJ92 | m01s01 — review returned | Deploy S1's second fix-round coder for Changes 12 and 13 | 2026-12-04 07:21 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
