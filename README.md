@@ -142,8 +142,7 @@ runs them again.
 **Some files change only with the owner's approval:** the agent definitions, the list of
 commands the main session may run, the project settings file, every test whose docstring states
 an invariant, and the files the project adds to the list. For these the owner can approve the
-text itself: a coder
-applies it word for word, and a reviewer checks that the commit is that text.
+text itself: a coder applies it word for word, and a reviewer checks that the commit is that text.
 
 **Where the work stands is written down** in [`SESSION.md`](.ai-context/SESSION.md), in one
 screen, which a hook prints at the start of every session.
@@ -327,10 +326,9 @@ for each session your plan's log names, it reads that session's transcripts from
 the main session that read without a prompt. Its output is numbers and short identifiers, never
 transcript text. To add a row of your own, you write it in the table with the approver named in the
 project settings and the date in its last cell, and add its rule to the allow list in the harness
-settings. The template script is never on
-it. You run install, update and uninstall yourself, because update's approval of a protected file
-is a flag passed by whoever runs it, and a session that could run the script could approve its own
-change.
+settings. The template script is never on it. You run install, update and uninstall yourself,
+because update's approval of a protected file is a flag passed by whoever runs it, and a session
+that could run the script could approve its own change.
 
 **The project settings,** [`.ai-context/project.json`](.ai-context/project.json): `code_dirs`, your
 code folders; `interpreter`, the command that starts your Python; `approver`, the name written in
