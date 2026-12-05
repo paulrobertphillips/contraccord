@@ -12,12 +12,19 @@ the virtual environments it sees, asks, shows the change and goes on only on a y
 refusal writes nothing. Run any other way, install behaves as it always did, so no run without a
 terminal (an agent's shell, CI, a test) can be stopped by a prompt.
 
-Every target is built under `tmp_path` with a local `git init`; nothing reads the network, this
-repository's own git state or a real project. An autouse fixture points git at an empty config,
-stops it looking for a repository above the temporary folder and clears every inherited git
-variable, so no case is decided by the machine's git configuration or by an enclosing repository.
-No case leaves `ask` to the real terminal check except the two that exercise it (stand-in streams,
-and a subprocess with its input closed).
+Every target is built under a temporary folder with a local `git init`; nothing reads the
+network, this repository's own git state or a real project. An autouse fixture points git at an
+empty config, stops it looking for a repository above the temporary folder and clears every
+inherited git variable, so no case is decided by the machine's git configuration or by an
+enclosing repository. No case leaves `ask` to the real terminal check except the two that
+exercise it (stand-in streams, and a subprocess with its input closed).
+
+A case that starts from the template installed and committed, with nothing of the project's
+own, starts from a copy of one such target, built once for this file by the first case that
+asks for it and so under that case's fixture. Each copy is the case's own, at `tmp_path`, `.git`
+included. The copy carries `core.trustctime=false`, without which its first `git status` would
+re-read every file. Every other case builds its own target, and every case whose subject is
+install runs a real install.
 
 This file belongs to the template repository only (its name starts `test_template_`, which the
 not-shipped rule covers): it works on folders it builds itself and never on a project.
@@ -29,8 +36,11 @@ import io
 import json
 import os
 import runpy
+import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -174,13 +184,47 @@ def _update(target):
     return T.main(["update", str(target)], root=REPO)
 
 
-def _installed(tmp_path, files=None):
-    """A target that installed the template (its seed interpreter present), then committed."""
-    target = _make_repo(tmp_path, files)
+def _installed(tmp_path):
+    """A target that installed the template (its seed interpreter present), then committed, at
+    `tmp_path/proj`: a copy of this file's one shared build, made by the first call and kept for
+    the rest of the file."""
+    if "source" not in _SHARED:
+        source = _build_installed(Path(tempfile.mkdtemp(dir=_SHARED["base"])))
+        _git(source, "config", "core.trustctime", "false")
+        _SHARED["source"] = source
+    target = tmp_path / "proj"
+    shutil.copytree(_SHARED["source"], target)
+    return target
+
+
+def _build_installed(tmp_path):
+    """A new repository with the seed interpreter, a real install (rc 0) and one commit of it."""
+    target = _make_repo(tmp_path)
     _add_interpreter(target)
     assert _install(target) == 0
     _commit_all(target)
     return target
+
+
+def _force_remove(function, path, error):
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
+
+
+_SHARED = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _shared_build_folder(tmp_path_factory):
+    """A folder for this file's one shared build (`_installed`), removed with everything in it
+    after the file's last case. The build itself is made by the first case that needs it, so it
+    runs under that case's git isolation; git marks its object files read-only on Windows,
+    hence `_force_remove`."""
+    _SHARED["base"] = tmp_path_factory.mktemp("shared-build")
+    yield
+    base = _SHARED["base"]
+    _SHARED.clear()
+    shutil.rmtree(base, onexc=_force_remove)
 
 
 def _change_interpreter(target, interpreter=OTHER):
