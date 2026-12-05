@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-05 11:24 EST by architecture-strategist. Reason: agent deployed (M3 S2 coder).
+Written: 2026-12-05 11:54 EST by architecture-strategist. Reason: agent deployed (M3 S2 reviewer).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at f0e1af0, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 3d106e7, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — adjudicated; coder running | Deploy S2's reviewer when the coder returns | 2026-12-05 11:24 |
+| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — coder returned; reviewer running | Adjudicate S2's review (`m03/s02/review.md`) when the reviewer returns | 2026-12-05 11:54 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
