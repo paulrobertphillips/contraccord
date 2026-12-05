@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-05 10:34 EST by architecture-strategist. Reason: slice close (M3 S1 baseline).
+Written: 2026-12-05 10:48 EST by architecture-strategist. Reason: agent deployed (M3 S2 planner).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at b87e6f2, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 4277d41, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — kickoff owed | Deploy S2's planner (uninstall tests from a copy), briefed against S1's per-file figures in `m03/plan.md` | 2026-12-05 10:34 |
+| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — kickoff owed; planner running | Adjudicate S2's kickoff (`m03/s02/kickoff.md`) when the planner returns | 2026-12-05 10:48 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
