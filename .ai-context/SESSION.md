@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-05 17:17 EST by architecture-strategist. Reason: agent deployed (audit returned).
+Written: 2026-12-05 17:29 EST by architecture-strategist. Reason: agent deployed (coder returned).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at aadba7d, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 7fd2181, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03s03 — adjudicated; coder running | Deploy S3's reviewer when the coder returns | 2026-12-05 17:17 |
+| publication-docs | DESKTOP-BQ9IJ92 | m03s03 — coder returned; reviewer running | Adjudicate S3's review when it returns | 2026-12-05 17:29 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
