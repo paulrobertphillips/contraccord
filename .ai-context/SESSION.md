@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-04 19:38 EST by architecture-strategist. Reason: agent deployed (two agents).
+Written: 2026-12-04 19:42 EST by architecture-strategist. Reason: escalation (third review round).
 
 ## Repo
 Branch: publication-docs   Suite: 1145 passed at 2a16aa2, architecture-strategist
@@ -9,7 +9,7 @@ Tree: clean
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m02s01 — review returned; reviewer running | Adjudicate `m02/review_r2.md`; M3's impact-analyst is also running (`m03/measure.md`, index D14) | 2026-12-04 19:38 |
+| publication-docs | DESKTOP-BQ9IJ92 | m02s01 — review returned; impact-analyst running | The owner's ruling on a third review round for the revised shortlist; M3's analyst writes `m03/measure.md` | 2026-12-04 19:42 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
