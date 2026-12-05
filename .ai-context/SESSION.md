@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-05 11:04 EST by architecture-strategist. Reason: escalation (S2 kickoff O1, O2).
+Written: 2026-12-05 11:14 EST by architecture-strategist. Reason: escalation ruled (S2 O1 approved).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at fb679c9, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 771d650, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — kickoff owed | The owner's ruling on `m03/s02/kickoff.md` O1 (setup changes) and O2 (stray process) | 2026-12-05 11:04 |
+| publication-docs | DESKTOP-BQ9IJ92 | m03s02 — adjudicated | Deploy S2's coder against `m03/s02/kickoff.md` (go recorded in its `## Adjudication`) | 2026-12-05 11:14 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
@@ -17,7 +17,7 @@ Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md
 None.
 
 ## Open (not tied to one plan)
-Escalations: publication-docs S2 kickoff O1, O2 (`tasks/publication-docs/m03/s02/kickoff.md`)
+Escalations: none
 Owed by the owner: none
 
 ## Deadline watch
