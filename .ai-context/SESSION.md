@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 19:05 EST by architecture-strategist. Reason: agent deployed (M2 S1 reviewer).
+Written: 2026-12-04 19:33 EST by architecture-strategist. Reason: escalation ruled (D2 amended).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at c220c16, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 2a16aa2, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m02s01 — review returned | Adjudicate `m02/review.md` (REQUEST CHANGES); revise the shortlist and deploy a fresh re-reviewer (`m02/plan.md` D3) | 2026-12-04 19:05 |
+| publication-docs | DESKTOP-BQ9IJ92 | m02s01 — review returned | Deploy a fresh re-reviewer on the revised shortlist, and M3's impact-analyst measurement in parallel (index D14) | 2026-12-04 19:33 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
