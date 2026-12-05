@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-04 20:15 EST by architecture-strategist. Reason: milestone close (M2 closed).
+Written: 2026-12-04 23:08 EST by architecture-strategist. Reason: on demand (M3 plan drafted).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at 2a16aa2, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at 89410da, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03plan owed | The owner's permission to formulate M3's `plan.md`, with the target time (D14; scope held to tests by D16); protected files expected: the `test_template_*.py` tests, all of which state invariants | 2026-12-04 20:15 |
+| publication-docs | DESKTOP-BQ9IJ92 | m03plan drafted | The owner's approval of `m03/plan.md` (S1 baseline first; target set after it, plan D2) | 2026-12-04 23:08 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
