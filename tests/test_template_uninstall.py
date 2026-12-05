@@ -14,11 +14,20 @@ so each refusal compares a byte-for-byte snapshot of the whole target before and
 The milestone plan gives this slice one new test file, so it also carries the record, the
 dropped-entry report and the ancestor-folder cases for install and update (the last group).
 
-Every target is built under `tmp_path` with a local `git init`; nothing reads the network, this
-repository's own git state or a real project. An autouse fixture points git at an empty config,
-stops it looking for a repository above the temporary folder and clears every inherited git
-variable, so no case is decided by the machine's git configuration or by an enclosing repository.
-A test commits only the paths it names, never with `git add -A` or `commit -a`.
+Every target is built under a temporary folder with a local `git init`; nothing reads the
+network, this repository's own git state or a real project. An autouse fixture points git at an
+empty config, stops it looking for a repository above the temporary folder and clears every
+inherited git variable, so no case is decided by the machine's git configuration or by an
+enclosing repository. A test commits only the paths it names, never with `git add -A` or
+`commit -a`.
+
+A case that needs the template installed and committed, with nothing of the project's own,
+starts from a copy of one such target, built once for this file by the first case that asks for
+it and so under that case's fixture. Each copy is the case's own, at `tmp_path`, `.git`
+included, so a byte-for-byte snapshot of it is the same check it was on a target built in
+place. The copy carries `core.trustctime=false`, without which its first `git status` would
+re-read every file. Every other case builds its own target, and every case whose subject is
+install runs a real install.
 
 This file belongs to the template repository only (its name starts `test_template_`, which the
 not-shipped rule covers): it works on folders it builds itself and never on a project.
@@ -31,6 +40,7 @@ import os
 import shutil
 import stat
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -257,13 +267,45 @@ def _record(target):
     return json.loads((target / T.RECORD).read_text(encoding="utf-8"))
 
 
-def _installed_committed(tmp_path, files=None, interpreter=PY):
-    """An installed target (rc 0) whose install is committed, so its work tree is clean."""
+def _installed_committed(tmp_path, files=None):
+    """An installed target (rc 0) whose install is committed, so its work tree is clean, at
+    `tmp_path/proj`. With no `files` it is a copy of this file's one shared build, made by the
+    first call and kept for the rest of the file; `files` makes a target of its own, built in
+    place."""
+    if files is None:
+        if "source" not in _SHARED:
+            source = _build_installed_committed(Path(tempfile.mkdtemp(dir=_SHARED["base"])))
+            _git(source, "config", "core.trustctime", "false")
+            _SHARED["source"] = source
+        target = tmp_path / "proj"
+        shutil.copytree(_SHARED["source"], target)
+        return target
+    return _build_installed_committed(tmp_path, files)
+
+
+def _build_installed_committed(tmp_path, files=None):
+    """A new repository with the interpreter, a real install (rc 0) and one commit of it."""
     target = _make_repo(tmp_path, files)
-    _add_interpreter(target, interpreter)
+    _add_interpreter(target)
     assert _install(target) == 0
     _commit_all(target)
     return target
+
+
+_SHARED = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _shared_build_folder(tmp_path_factory):
+    """A folder for this file's one shared build (`_installed_committed`), removed with everything
+    in it after the file's last case. The build itself is made by the first case that needs it,
+    so it runs under that case's git isolation; git marks its object files read-only on Windows,
+    hence `_force_remove`."""
+    _SHARED["base"] = tmp_path_factory.mktemp("shared-build")
+    yield
+    base = _SHARED["base"]
+    _SHARED.clear()
+    shutil.rmtree(base, onexc=_force_remove)
 
 
 def _dangling_link(path):
