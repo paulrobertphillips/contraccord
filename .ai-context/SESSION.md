@@ -1,15 +1,14 @@
 # Session record
 
-Written: 2026-12-05 19:15 EST by architecture-strategist. Reason: milestone close (M3 APPROVE).
+Written: 2026-12-06 10:06 EST by architecture-strategist. Reason: plan close (publication-docs).
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at ba67cd5, architecture-strategist
+Branch: publication-docs   Suite: 1145 passed at edf887f, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| publication-docs | DESKTOP-BQ9IJ92 | m03 — awaiting the owner's close | The owner closes M3, the last milestone; then `/close-plan publication-docs` | 2026-12-05 19:15 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
@@ -18,7 +17,8 @@ None.
 
 ## Open (not tied to one plan)
 Escalations: none
-Owed by the owner: M3's close (publication-docs)
+Owed by the owner: none
+Record review owed (plan closed 2026-12-06): the next /assess-ideas triage runs it first.
 
 ## Deadline watch
 None.
