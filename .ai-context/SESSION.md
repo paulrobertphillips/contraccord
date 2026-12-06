@@ -1,9 +1,9 @@
 # Session record
 
-Written: 2026-12-06 10:06 EST by architecture-strategist. Reason: plan close (publication-docs).
+Written: 2026-12-06 11:24 EST by architecture-strategist. Reason: on demand.
 
 ## Repo
-Branch: publication-docs   Suite: 1145 passed at edf887f, architecture-strategist
+Branch: main   Suite: 1145 passed at a5ab44a, architecture-strategist
 Tree: clean
 
 ## Active plans
