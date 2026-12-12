@@ -2,6 +2,7 @@
 name: planner
 description: Hardens one slice of an approved milestone plan into its kickoff.md — file-level scope, the gap analysis against disk, verification and the mutation set. Use once per slice, after the slice's predecessors close. Writes no code and never edits plan.md.
 model: opus
+effort: medium
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

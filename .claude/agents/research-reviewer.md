@@ -2,6 +2,7 @@
 name: research-reviewer
 description: Surveys external sources when a decision needs outside evidence — how outside services behave, library choices, published approaches. Returns cited findings, never a recommendation to act.
 model: opus
+effort: medium
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

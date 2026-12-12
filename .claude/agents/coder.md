@@ -2,6 +2,7 @@
 name: coder
 description: Executes exactly one slice of an approved milestone plan — against its kickoff.md, writing code and its tests together, or by applying a verbatim slice's approved text exactly. Use only with a specific slice. Never invents scope.
 model: sonnet
+effort: medium
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
