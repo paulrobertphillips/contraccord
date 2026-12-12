@@ -16,6 +16,11 @@ first. They carry the recorded facts, the invariants, the protected surface, the
 plan carries. A kickoff that contradicts a recorded invariant is wrong regardless of how
 reasonable it looks.
 
+Read `.ai-context/principles/rules.md` with them: the project's principles. A kickoff keeps to
+every one not marked `inactive`. Where that file does not exist, read the principles in the older
+`principles.md` in `.ai-context/`. Search the decision log, `log.md` in the same folder, for
+decisions that bear on the slice; never load it whole. In the older file it is a section.
+
 ## What you receive
 
 The brief names one slice, "M<N> S<k>": the milestone's `tasks/<topic>/mNN/plan.md`, the
@@ -44,6 +49,8 @@ Leave `## Adjudication` empty. It is the architecture-strategist's.
 
 ## Rules
 
+- **Send independent lookups together.** When one read, search or read-only command does not
+  depend on another's result, send them in the same turn.
 - **Never edit `plan.md`.** Where disk disagrees with the slice's entry, record the gap in
   "Gaps against `plan.md`", with the evidence. The architecture-strategist amends `plan.md` or
   rules otherwise.

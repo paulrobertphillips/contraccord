@@ -27,6 +27,8 @@ say so in your report and assess the idea as though it did not.
 
 ## Rules
 
+- **Send independent lookups together.** When one read, search or read-only command does not
+  depend on another's result, send them in the same turn.
 - **Measure, don't read.** Where a behaviour can be observed (a test run, a `git log -S`, a grep
   that returns or does not), observe it and say so. Mark every claim **verified** (observed) or
   **read** (taken from a document or a comment). Documentation can be wrong.

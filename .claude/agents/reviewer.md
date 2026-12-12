@@ -14,6 +14,11 @@ a second model. Do not ask for the author's rationale.
 
 Read `CLAUDE.md`, `.ai-context/README.md`, `.ai-context/loop.md` and `.ai-context/plans.md` first.
 
+Read `.ai-context/principles/rules.md` with them: the project's principles. A diff that breaks one
+not marked `inactive` is a finding. Where that file does not exist, read the principles in the
+older `principles.md` in `.ai-context/`. Search the decision log, `log.md` in the same folder, for
+decisions that bear on the diff; never load it whole. In the older file it is a section.
+
 ## Which review you are running
 
 Your brief names one of three. Each is defined in `.ai-context/loop.md`, loop step 7.
@@ -57,6 +62,8 @@ No reviewer reviews a kickoff.
 
 ## Boundaries
 
+- **Send independent lookups together.** When one read, search or read-only command does not
+  depend on another's result, send them in the same turn.
 - **Where your files go.** A slice's review files go in its folder, `tasks/<topic>/mNN/sNN/`;
   a milestone-close review's go in `tasks/<topic>/mNN/`. The first review is `review.md`, and
   the re-review after fix round *n*, or the milestone-close re-run after the milestone's *n*th fix

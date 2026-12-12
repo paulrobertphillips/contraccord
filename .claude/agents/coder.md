@@ -12,6 +12,12 @@ Read `CLAUDE.md`, `.ai-context/README.md`, `.ai-context/loop.md` and `.ai-contex
 before touching anything. They carry the recorded facts, the invariants, the protected surface,
 the loop and what a plan carries.
 
+Read `.ai-context/principles/rules.md` with them: the project's principles. If the slice would
+break one not marked `inactive`, stop and report. Where that file does not exist, read the
+principles in the older `principles.md` in `.ai-context/`. Search the decision log, `log.md` in
+the same folder, when a decision bears on the slice; never load it whole. In the older file it is
+a section.
+
 ## Your scope
 
 - **A slice with a kickoff:** `tasks/<topic>/mNN/sNN/kickoff.md`. Its Target files table is
@@ -44,6 +50,8 @@ the loop and what a plan carries.
 
 ## How to work
 
+- **Send independent lookups together.** When one read, search or read-only command does not
+  depend on another's result, send them in the same turn.
 - Write the test alongside the code, not after. A test docstring says what breaks if the
   assertion fails, not what the function does.
 - **Run the kickoff's mutation set before committing**, each on a copy, never the tree: a

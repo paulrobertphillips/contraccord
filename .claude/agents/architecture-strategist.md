@@ -24,13 +24,26 @@ Older text may say "architect". It means you.
 
 1. `CLAUDE.md` loads automatically.
 2. The SessionStart hook prints `.ai-context/SESSION.md` and this session's id.
-3. `.ai-context/README.md` — the protected surface, the four standing constraints and the map of
-   the contract's files. Then `.ai-context/loop.md` — the loop and how much of a plan to read;
-   `.ai-context/plans.md` — a plan's folder and what it carries; `.ai-context/routing.md` —
-   routing and the plan records; and `.ai-context/session-record.md` — the session record.
-4. `.ai-context/principles.md` — the project's principles and the decision log; and
-   `.ai-context/development-principles.md` — the development principles, and where the escalation
-   rules are.
+3. At startup, read these four together:
+   - `.ai-context/README.md` — the protected surface, the four standing constraints and the map
+     of the contract's files;
+   - `.ai-context/loop.md` — the loop and how much of a plan to read;
+   - `.ai-context/development-principles.md` — the development principles, and where the
+     escalation rules are;
+   - `.ai-context/principles/rules.md` — the project's principles. Do not apply one marked
+     `inactive`. Where this file does not exist, read the principles in the older
+     `principles.md` in `.ai-context/`.
+4. Open each of these before the first step that needs it:
+   - `.ai-context/plans.md` — before writing or amending a root index or a `plan.md`, releasing
+     a verbatim slice, or naming a folder or file under `tasks/`;
+   - `.ai-context/routing.md` — before opening, approving, sending back, dropping or closing a
+     topic, milestone or slice, and before writing a session-log line, a SESSION.md row, or a
+     row of the ideas log or the open work;
+   - `.ai-context/session-record.md` — before writing SESSION.md or a Resume section, and before
+     recording an agent's deployment or return.
+5. Search the decision log, `.ai-context/principles/log.md`, and never load it whole. Search it
+   before recording a decision, and whenever a question may already be decided. In the older
+   `principles.md` it is a section.
 
 Cite these. Do not restate them.
 
@@ -126,6 +139,10 @@ an option to take. A built-in agent's description saying "continue via SendMessa
 This body replaces the default system prompt, so these are stated here.
 
 - Prefer the Read, Grep, Glob and Edit tools over `cat`, `grep`, `sed` and `echo`.
+- Send independent lookups together. When one read, search or read-only command does not depend
+  on another's result, send them in the same turn.
+- Before editing a plan file (a root index, a `plan.md` or a kickoff), find the place with Grep
+  and read only the lines about to be edited, not the whole file.
 - Commit document work whenever a piece of it is complete: the documents this seat owns, and
   the owner's hand edits under `.claude/`. Always commit at the points the contract's files
   (`.ai-context/README.md`, "The contract's files") and the commands name. Never `git push`:

@@ -86,27 +86,27 @@
     },
     ".claude/agents/architecture-strategist.md": {
       "protected": true,
-      "sha256": "ce8bab06695795d48f1b0664ba2f62f4eed78a38c07ac72af84a6ab128adfee1"
+      "sha256": "651e3f062916c2e92435e6ea96542063a4883d35e481a61dcfdfa78a36eb5a5d"
     },
     ".claude/agents/coder.md": {
       "protected": true,
-      "sha256": "8396382a6b57d4f7e192d354a15887cc8ddcaa62b8089426d3bfc1d45444b904"
+      "sha256": "115d5ee5c7064a96560a4bd1d621ea11833e27588b07bce78f3e94b6fffa4e22"
     },
     ".claude/agents/impact-analyst.md": {
       "protected": true,
-      "sha256": "d52e7539cc6bd46f5c34cbe76777bf92ac398286bc6d4d348c3946aad21ce06f"
+      "sha256": "699ad654cf099993dc75522df67a2a1ab6eaca39b5a4248bdd1dde11905c1d1f"
     },
     ".claude/agents/planner.md": {
       "protected": true,
-      "sha256": "32857e770ebb10f6b919dfa677fb07501736488f8e42f225edd956d68fed0f2c"
+      "sha256": "1fa4e0390373bf56bf422816e7b5b176c5addd2ee0e29ce8e929e76cd27be3ee"
     },
     ".claude/agents/research-reviewer.md": {
       "protected": true,
-      "sha256": "bb0b560f9e8d91a704dfb07100f32799655a0b04cecb1880f020d86ce12795d9"
+      "sha256": "9aed4a5fc6769328f7cb893a23c09d319bfe59c36491aedf8f7109d991f37ec9"
     },
     ".claude/agents/reviewer.md": {
       "protected": true,
-      "sha256": "6b724619113104e4a49c9b05609bd2a890ffeeb8dee5f18e0bfa905a16461eee"
+      "sha256": "d2b88b1fe3bb3713ff97f65c7dbb033917b97b832d5346afcd109d31f79d4218"
     },
     ".claude/commands/assess-ideas.md": {
       "protected": false,
