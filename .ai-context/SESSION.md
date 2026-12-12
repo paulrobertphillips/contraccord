@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-12 17:11 EST by architecture-strategist. Reason: agent deployed (reviewer, M1 S1).
+Written: 2026-12-12 17:23 EST by architecture-strategist. Reason: slice close (M1 S1).
 
 ## Repo
-Branch: main   Suite: 1162 passed at e9f4a58, architecture-strategist
+Branch: main   Suite: 1162 passed at d9426ae, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| template-run-cost | DESKTOP-BQ9IJ92 | m01s01 — coder returned; reviewer running | Adjudicate the M1 S1 review when it returns. | 2026-12-12 17:11 |
+| template-run-cost | DESKTOP-BQ9IJ92 | m01s02 — go owed | Check M1 S2's verbatim entry, record its go, then deploy its coder. | 2026-12-12 17:23 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
