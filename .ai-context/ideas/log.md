@@ -10,6 +10,7 @@ Append-only. The status key, the class key and the triage rubric are in
 | 1 | Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features | built | plan | — | — |
 | 2 | A git branch per topic: created by `/formulate-plan`, merged to `main` and deleted by `/close-plan` | open | not triaged | — | — |
 | 3 | A round of changes that make the template cheaper to run | open | plan | — | — |
+| 4 | A trial of the planner on Sonnet instead of Opus | open | not triaged | — | — |
 
 ## 1 · Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features
 
@@ -68,3 +69,25 @@ installed project (its assessment of 2026-12-12: attribute cost to commands; gat
 state in one call; shorten the command bodies; move the decision log out of `principles.md`; cap
 what a subagent returns; keep `CLAUDE.md` small). The owner asked for that list to be widened with
 other cheap changes of the same kind.
+
+## 4 · A trial of the planner on Sonnet instead of Opus
+
+**Raised:** the architecture-strategist, 2026-12-12, from the assessment of idea 3; logged with the
+owner's agreement.
+**Status:** open
+**Class:** not triaged; `/assess-ideas` sets it.
+
+**The idea.** Run the `planner` on Sonnet for a few slices, then compare the review findings and fix
+rounds with those of slices planned on Opus. Logging it does not commit to running it.
+
+**What prompted it.** In the installed project measured for idea 3, the planner was 34% of two
+weeks' cost, $100.61 at list price. Sonnet's rates are half of Opus's, so the same tokens would
+cost about $50 less. That is arithmetic, not a measured saving.
+
+**Why it is apart from idea 3.** It may change how good the kickoffs are, and idea 3 is limited to
+changes that leave the work itself the same.
+
+**Not yet known.**
+- Whether kickoffs written on Sonnet cause more review findings or fix rounds, which could cost more
+  than the saving.
+- Whether Sonnet would use the same number of tokens for the same kickoff.
