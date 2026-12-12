@@ -18,7 +18,5 @@ None.
 ## Open (not tied to one plan)
 Escalations: none
 Owed by the owner: none
-Record review owed (plan closed 2026-12-06): the next /assess-ideas triage runs it first.
-
 ## Deadline watch
 None.
