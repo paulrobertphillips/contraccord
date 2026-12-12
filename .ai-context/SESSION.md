@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-06 11:24 EST by architecture-strategist. Reason: on demand.
+Written: 2026-12-12 13:19 EST by architecture-strategist. Reason: row write.
 
 ## Repo
 Branch: main   Suite: 1145 passed at a5ab44a, architecture-strategist
@@ -13,7 +13,9 @@ Tree: clean
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
 ## Active assessments
-None.
+| topic | host | direction status | next action | written |
+|:--|:--|:--|:--|:--|
+| template-run-cost | DESKTOP-BQ9IJ92 | open | finish the assessment: `/assess-ideas` | 2026-12-12 13:19 |
 
 ## Open (not tied to one plan)
 Escalations: none
