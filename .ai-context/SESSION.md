@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-12 16:28 EST by architecture-strategist. Reason: escalation ruled (E1 and E2).
+Written: 2026-12-12 16:30 EST by architecture-strategist. Reason: agent deployed (planner, M1 S1).
 
 ## Repo
-Branch: main   Suite: 192 failed, 953 passed at 46140ec, architecture-strategist
+Branch: main   Suite: 192 failed, 953 passed at f0ee551, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| template-run-cost | DESKTOP-BQ9IJ92 | m01s01 — kickoff owed | Release the kickoff planner for M1 S1. | 2026-12-12 16:28 |
+| template-run-cost | DESKTOP-BQ9IJ92 | m01s01 — kickoff owed; planner running | Adjudicate the M1 S1 kickoff when the planner returns. | 2026-12-12 16:30 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
