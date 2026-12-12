@@ -9,6 +9,7 @@ Append-only. The status key, the class key and the triage rubric are in
 |:--|:--|:--|:--|:--|:--|
 | 1 | Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features | built | plan | — | — |
 | 2 | A git branch per topic: created by `/formulate-plan`, merged to `main` and deleted by `/close-plan` | open | not triaged | — | — |
+| 3 | A round of changes that make the template cheaper to run | open | — | — | — |
 
 ## 1 · Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features
 
@@ -51,3 +52,14 @@ which the owner is ready to begin work on the topic.
   otherwise, that is a stop for the owner.
 - What `/close-plan` does when it drops a topic rather than closing it normally. It may delete the
   branch unmerged, or keep it.
+
+## 3 · A round of changes that make the template cheaper to run
+
+**Raised:** the owner, 2026-12-12.
+**Status:** open
+
+**The idea.** Cut what the development system costs to run. It starts from six changes found in an
+installed project (its assessment of 2026-12-12: attribute cost to commands; gather `/checkpoint`'s
+state in one call; shorten the command bodies; move the decision log out of `principles.md`; cap
+what a subagent returns; keep `CLAUDE.md` small). The owner asked for that list to be widened with
+other cheap changes of the same kind.
