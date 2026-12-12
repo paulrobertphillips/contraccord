@@ -6,8 +6,8 @@ where a decision goes when they do not settle it.
 **Why it matters.** The development roles decide routine questions by applying these, and the rules
 files cite them by number.
 
-**What is being done.** The three principles, each with what established it, then the pointer to
-the escalation triggers.
+**What is being done.** The three principles, each with what established it, then the key to the
+project's own principles and decision log, then the pointer to the escalation triggers.
 
 **Expected outcome.** A role settles a routine question from here, or knows that it goes to the
 owner.
@@ -112,6 +112,25 @@ all to produce one script and one rates file. Each amendment there was locally j
 invariant written for an accounting record, which a development tool is not. The
 architecture-strategist applied that standard at every adjudication, so part of the growth is its
 own.
+
+---
+
+## Principle and decision key
+
+The project's own principles are in `.ai-context/principles/rules.md`. Its decision log, and the
+record of changes to its principles, are in `.ai-context/principles/log.md`. They are written like
+this:
+
+- **A principle** is a heading, `### <n>. <title>`, with the line `Status: active` or
+  `Status: inactive` directly under it. One with no status line is active.
+- **A decision** is one row of the log, and its ID is `R<n>`. Its **Status** is `active`, `inactive`
+  or `superseded by R<n>`, which names the decision that replaced it.
+- **Inactive** means kept for the record only: an agent does not apply an inactive principle or
+  decision. Nor does it apply a superseded decision; it applies the one that replaced it.
+- **Applies to** names the roles a decision binds, as README, "The roster" names them, or `all`.
+  Write `all` when unsure.
+- **Who changes a status.** Only the owner makes a principle inactive. Whoever records a decision
+  that replaces another updates the old row in the same edit.
 
 ---
 

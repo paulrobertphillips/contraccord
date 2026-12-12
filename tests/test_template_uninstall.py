@@ -466,7 +466,7 @@ def test_install_records_only_what_it_added(tmp_path, capsys, case):
         "gitignore": {"whole": False, "lines": [p for p in TEMPLATE_PATTERNS if p != ".venv/"]},
         "held": [],
     }
-    assert len(added["seeds"]) == 5
+    assert len(added["seeds"]) == 7
     assert "MY_KEY" not in added["settings"]["env"]
     assert "SendMessage" not in added["settings"]["deny"]
 

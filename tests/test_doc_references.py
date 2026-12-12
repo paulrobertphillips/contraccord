@@ -32,12 +32,22 @@ gone, or a glob that matches nothing, is itself a failure.
   list or a range every number written is checked, which for a range means its two ends.
 * The two principle kinds are separate lists. The word "development" before the word "principle"
   makes the pointer one of `.ai-context/development-principles.md`; without it, one of
-  `.ai-context/principles.md`. A list runs under the one kind, so a sentence citing both files
+  `.ai-context/principles/rules.md`. A list runs under the one kind, so a sentence citing both files
   names the kind twice. A known limit: a bare pointer written straight after the development file's
   path, with no word "development" before the word "principle", reads as the project kind.
+  Principle pointers are read in `.ai-context/principles/rules.md` and decision numbers in
+  `.ai-context/principles/log.md`.
 * A path in a document (not in a `.py` source) that starts with a development directory (fixed in
   this module) or a code directory (listed under `code_dirs` in `.ai-context/project.json`) must
   exist as a file or a directory.
+
+The fallback: while the folder `.ai-context/principles` does not exist, a project has not yet moved
+its principles and decision log out of `.ai-context/principles.md`, so that file is read in place
+of `rules.md` and `log.md`, and a path, section or number cited in either resolves against it. It
+is decided in one place, `_Tree.resolve`. Only those two files fall back, and only while the whole
+folder is absent: a folder that lacks one of them, or holds neither, is a migration gone wrong and
+fails. The old file is a source wherever it exists. A known limit: a failure found through the
+fallback names the new file that was cited, though the old one was read.
 
 The invariant numbers are read in `CLAUDE.md`, from the line starting with the settings file's
 `invariants_heading` to the next line starting with two hash marks. That is a known limit: a
@@ -112,6 +122,9 @@ SESSION_RECORD = ".ai-context/session-record.md"
 ROUTING = ".ai-context/routing.md"
 PLANS = ".ai-context/plans.md"
 LOOP = ".ai-context/loop.md"
+PRINCIPLES_DIR = ".ai-context/principles"
+RULES = PRINCIPLES_DIR + "/rules.md"
+LOG = PRINCIPLES_DIR + "/log.md"
 PRINCIPLES = ".ai-context/principles.md"
 DEV_PRINCIPLES = ".ai-context/development-principles.md"
 OPEN_WORK = ".ai-context/open-work.md"
@@ -124,7 +137,8 @@ NAMED_SOURCES = (
     ROUTING,
     PLANS,
     LOOP,
-    PRINCIPLES,
+    RULES,
+    LOG,
     DEV_PRINCIPLES,
     OPEN_WORK,
     SESSION,
@@ -224,9 +238,16 @@ class _Tree:
         self._text: dict[str, str | None] = {}
         self._anchors: dict[str, Counter] = {}
 
+    def resolve(self, rel: str) -> str:
+        """The file that holds `rel`'s content: the old principles file for either new one, while
+        the new folder is absent."""
+        if rel in (RULES, LOG) and not (self.root / PRINCIPLES_DIR).exists():
+            return PRINCIPLES
+        return rel
+
     def text(self, rel: str) -> str | None:
         if rel not in self._text:
-            p = self.root / rel
+            p = self.root / self.resolve(rel)
             self._text[rel] = p.read_text(encoding="utf-8") if p.is_file() else None
         return self._text[rel]
 
@@ -271,7 +292,7 @@ class _Tree:
         return found
 
     def exists(self, token: str) -> bool:
-        return (self.root / token.rstrip("/")).exists()
+        return (self.root / self.resolve(token.rstrip("/"))).exists()
 
 
 def _unfenced(text: str | None) -> list[str]:
@@ -338,13 +359,13 @@ def _tables(tree: _Tree, heading: str) -> dict[str, Counter]:
     rows = Counter(re.findall(r"(?m)^\| (\d+) \|", work))
     rows.update(re.findall(r"(?m)^- \*\*(\d+)\.\*\*", work))
     decisions: Counter = Counter()
-    decisions.update(re.findall(r"(?m)^\| R(\d+) \|", tree.text(PRINCIPLES) or ""))
+    decisions.update(re.findall(r"(?m)^\| R(\d+) \|", tree.text(LOG) or ""))
     return {
         "loop step": _count(loop, r"(\d+)\. ", r"\s*[-*+] \*\*(\d[a-c])\. "),
         "trigger": _count(triggers, r"\s+(\d+)\. "),
         "standing constraint": _count(constraints, r"(\d+)\. "),
         "principle": Counter(re.findall(
-            r"(?m)^### (\d+)\. ", tree.text(PRINCIPLES) or "")),
+            r"(?m)^### (\d+)\. ", tree.text(RULES) or "")),
         "development principle": Counter(re.findall(
             r"(?m)^### (\d+)\. ", tree.text(DEV_PRINCIPLES) or "")),
         "invariant": _count(invariants, r"(\d+)\. "),
@@ -503,10 +524,13 @@ def check(root: Path) -> list[str]:
     missing: list[tuple[str, int, str]] = []
     sources: dict[str, None] = {}
     for rel in NAMED_SOURCES:
-        if (root / rel).is_file():
-            sources[rel] = None
+        actual = tree.resolve(rel)
+        if (root / actual).is_file():
+            sources[actual] = None
         else:
             missing.append((rel, 0, f"{rel}: source missing"))
+    if (root / PRINCIPLES).is_file():
+        sources[PRINCIPLES] = None
     for pattern in GLOB_SOURCES:
         hits = sorted(p for p in root.glob(pattern) if p.is_file())
         if not hits:
@@ -844,7 +868,7 @@ def items(kind, n, copies):
     if kind == "standing constraint":
         return DEV_README, "## Four standing constraints on proving a protection\n\n" + (str(n) + ". item\n") * copies
     if kind == "principle":
-        return PRINCIPLES, ("### " + str(n) + ". Title\n") * copies
+        return RULES, ("### " + str(n) + ". Title\n") * copies
     if kind == "development principle":
         return DEV_PRINCIPLES, ("### " + str(n) + ". Title\n") * copies
     if kind == "invariant":
@@ -852,7 +876,7 @@ def items(kind, n, copies):
     if kind == "open-work row":
         return OPEN_WORK, ("| " + str(n) + " | x |\n") * copies
     if kind == "decision":
-        return PRINCIPLES, ("| R" + str(n) + " | x |\n") * copies
+        return LOG, ("| R" + str(n) + " | x |\n") * copies
     if kind == "command":
         return ".claude/commands/c.md", (str(n) + ". item\n") * copies
     raise AssertionError(kind)
@@ -919,7 +943,7 @@ def test_a_trigger_is_found_only_under_its_own_bullet(tmp_path):
 
 def test_every_number_in_a_list_is_checked(tmp_path):
     """Check the first number only and the others in a list can point at nothing."""
-    out = run(tmp_path, {PRINCIPLES: "### 1. A\n", PROMPT: "principles " + "1, 2 and " + "3\n"})
+    out = run(tmp_path, {RULES: "### 1. A\n", PROMPT: "principles " + "1, 2 and " + "3\n"})
     assert out == [
         wrong_count(PROMPT, 1, "principle", "2", 0),
         wrong_count(PROMPT, 1, "principle", "3", 0),
@@ -928,25 +952,25 @@ def test_every_number_in_a_list_is_checked(tmp_path):
 
 def test_a_range_checks_its_first_end(tmp_path):
     """Drop the first endpoint and a range whose start was removed passes."""
-    out = run(tmp_path, {PRINCIPLES: "### 3. A\n", PROMPT: "principles " + "2 to " + "3\n"})
+    out = run(tmp_path, {RULES: "### 3. A\n", PROMPT: "principles " + "2 to " + "3\n"})
     assert out == [wrong_count(PROMPT, 1, "principle", "2", 0)]
 
 
 def test_a_range_checks_its_last_end(tmp_path):
     """Drop the last endpoint and a range whose end was removed passes."""
-    out = run(tmp_path, {PRINCIPLES: "### 2. A\n", PROMPT: "principles " + "2-" + "3\n"})
+    out = run(tmp_path, {RULES: "### 2. A\n", PROMPT: "principles " + "2-" + "3\n"})
     assert out == [wrong_count(PROMPT, 1, "principle", "3", 0)]
 
 
 def test_the_inner_numbers_of_a_range_are_not_checked(tmp_path):
     """The documented limit: a range is its two ends, so the middle may be absent."""
-    out = run(tmp_path, {PRINCIPLES: "### 2. A\n### 4. B\n", PROMPT: "principles " + "2 to " + "4\n"})
+    out = run(tmp_path, {RULES: "### 2. A\n### 4. B\n", PROMPT: "principles " + "2 to " + "4\n"})
     assert out == []
 
 
 def test_a_year_after_a_pointer_is_not_a_second_number(tmp_path):
     """A pointer followed by a comma and a date must not read the year as an item."""
-    out = run(tmp_path, {PRINCIPLES: "### 1. A\n", PROMPT: "principle " + "1, 2026-10-01\n"})
+    out = run(tmp_path, {RULES: "### 1. A\n", PROMPT: "principle " + "1, 2026-10-01\n"})
     assert out == []
 
 
@@ -976,10 +1000,10 @@ def test_a_decision_number_duplicated_in_the_log_fails(tmp_path):
 
     The log is a source too, so each of its two rows reads its own number as well.
     """
-    out = run(tmp_path, {PRINCIPLES: ("| R" + "5 | x |\n") * 2, PROMPT: "see R" + "5\n"})
+    out = run(tmp_path, {LOG: ("| R" + "5 | x |\n") * 2, PROMPT: "see R" + "5\n"})
     assert out == [
-        wrong_count(PRINCIPLES, 1, "decision", "R" + "5", 2),
-        wrong_count(PRINCIPLES, 2, "decision", "R" + "5", 2),
+        wrong_count(LOG, 1, "decision", "R" + "5", 2),
+        wrong_count(LOG, 2, "decision", "R" + "5", 2),
         wrong_count(PROMPT, 1, "decision", "R" + "5", 2),
     ]
 
@@ -990,7 +1014,7 @@ DEV_ONE = "### " + "1. Title\n"
 
 def test_a_development_principle_is_not_found_in_the_project_file(tmp_path):
     """Read the project list for this kind and a pointer aims at the wrong principle, suite green."""
-    out = run(tmp_path, {PRINCIPLES: DEV_ONE, PROMPT: "development principle " + "1\n"})
+    out = run(tmp_path, {RULES: DEV_ONE, PROMPT: "development principle " + "1\n"})
     assert out == [wrong_count(PROMPT, 1, "development principle", "1", 0)]
 
 
@@ -1009,7 +1033,7 @@ def test_the_word_development_keeps_the_number_from_the_project_list(tmp_path):
 def test_each_list_counts_only_its_own_file(tmp_path):
     """Count both files in one list and the numbers they share exist twice, so every pointer fails."""
     out = run(tmp_path, {
-        PRINCIPLES: DEV_ONE,
+        RULES: DEV_ONE,
         DEV_PRINCIPLES: DEV_ONE,
         PROMPT: "principle " + "1\ndevelopment principle " + "1\n",
     })
@@ -1043,7 +1067,7 @@ def test_every_number_of_a_development_list_is_checked(tmp_path):
 def test_a_sentence_citing_both_kinds_checks_each_against_its_own_file(tmp_path):
     """Let a list run across the word and the second number is read in the first kind's file."""
     out = run(tmp_path, {
-        PRINCIPLES: DEV_ONE,
+        RULES: DEV_ONE,
         DEV_PRINCIPLES: "### " + "2. Title\n",
         PROMPT: "principle " + "1 and development principle " + "2\n",
     })
@@ -1065,6 +1089,82 @@ def test_the_development_file_is_a_source(tmp_path):
     """Leave it off the source list and a broken pointer inside it goes unread."""
     out = run(tmp_path, {DEV_PRINCIPLES: "principle " + "1\n"})
     assert out == [wrong_count(DEV_PRINCIPLES, 1, "principle", "1", 0)]
+
+
+# ---- the old principles file, while the new folder is absent
+OTHER = PRINCIPLES_DIR + "/other.md"
+OLD_FULL = "## The rules\n\n" + DEV_ONE + "\n## The log\n\n| R" + "5 | x |\n"
+
+
+def test_an_unmigrated_project_is_checked_against_the_old_file(tmp_path):
+    """Drop the fallback at any use and a project that updates before it migrates goes red."""
+    out = run(tmp_path, {
+        PRINCIPLES: OLD_FULL,
+        PROMPT: cite(RULES, "The rules") + "\n" + cite(LOG, "The log") + "\n"
+        + "principle " + "1\nsee R" + "5\n",
+    }, remove=(RULES, LOG))
+    assert out == []
+
+
+def test_the_fallback_reports_what_the_old_file_lacks(tmp_path):
+    """Skip the new files instead of redirecting them and a broken pointer passes unseen."""
+    out = run(tmp_path, {
+        PRINCIPLES: OLD_FULL,
+        PROMPT: cite(RULES, "Gone") + "\n" + cite(LOG, "Gone") + "\n"
+        + "principle " + "2\nsee R" + "6\n",
+    }, remove=(RULES, LOG))
+    assert out == [
+        no_anchor(PROMPT, 1, "Gone", RULES),
+        no_anchor(PROMPT, 2, "Gone", LOG),
+        wrong_count(PROMPT, 3, "principle", "2", 0),
+        wrong_count(PROMPT, 4, "decision", "R" + "6", 0),
+    ]
+
+
+def test_no_other_path_in_the_new_folder_falls_back(tmp_path):
+    """Redirect the folder instead of the two files and any path in it passes."""
+    out = run(tmp_path, {PRINCIPLES: OLD_FULL, PROMPT: OTHER + "\n" + PRINCIPLES_DIR + "/\n"}, remove=(RULES, LOG))
+    assert out == [no_path(PROMPT, 1, OTHER), no_path(PROMPT, 2, PRINCIPLES_DIR + "/")]
+
+
+@pytest.mark.parametrize("present", [RULES, LOG, OTHER])
+def test_a_folder_that_lacks_a_new_file_does_not_fall_back(tmp_path, present):
+    """Fall back file by file and a new file lost after migrating is hidden by the old one."""
+    sections = "## The rules\n\n## The log\n"
+    out = run(tmp_path, {
+        PRINCIPLES: sections,
+        present: sections,
+        PROMPT: cite(RULES, "The rules") + "\n" + cite(LOG, "The log") + "\n",
+    }, remove={RULES, LOG} - {present})
+    lines = []
+    for n, rel, name in ((1, RULES, "The rules"), (2, LOG, "The log")):
+        if rel != present:
+            lines += [no_path(PROMPT, n, rel), no_file(PROMPT, n, name, rel)]
+    gone = [rel + ": source missing" for rel in (LOG, RULES) if rel != present]
+    assert out == gone + lines
+
+
+def test_neither_the_new_files_nor_the_old_one_fails(tmp_path):
+    """Pass over an absent folder and a project with no principles at all has a green check."""
+    out = run(tmp_path, {
+        PROMPT: cite(RULES, "The rules") + "\n" + cite(LOG, "The log") + "\n",
+    }, remove=(RULES, LOG))
+    assert out == [
+        LOG + ": source missing",
+        RULES + ": source missing",
+        no_path(PROMPT, 1, RULES),
+        no_file(PROMPT, 1, "The rules", RULES),
+        no_path(PROMPT, 2, LOG),
+        no_file(PROMPT, 2, "The log", LOG),
+    ]
+
+
+@pytest.mark.parametrize("absent", [(), (RULES, LOG)], ids=["migrated", "unmigrated"])
+def test_the_old_file_is_read_while_it_exists(tmp_path, absent):
+    """Leave it off the sources and a broken pointer inside it goes unread; read it under a new
+    file's name and the failure names a file that is not there."""
+    out = run(tmp_path, {PRINCIPLES: "docs/gone.md\n"}, remove=absent)
+    assert out == [no_path(PRINCIPLES, 1, "docs/gone.md")]
 
 
 # ---- paths

@@ -90,6 +90,8 @@ GENERIC_DOCUMENTS = (
     ".ai-context/routing.md",
     ".ai-context/session-record.md",
     ".ai-context/principles.md",
+    ".ai-context/principles/rules.md",
+    ".ai-context/principles/log.md",
     ".ai-context/development-principles.md",
     ".ai-context/SESSION.md",
     ".ai-context/open-work.md",

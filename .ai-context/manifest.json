@@ -6,7 +6,7 @@
     },
     ".ai-context/development-principles.md": {
       "protected": false,
-      "sha256": "44612f3a534db35b4df30fdbcc84a0e68ec12693bfb09121e172eedf96ef6194"
+      "sha256": "07cfe50004d8cc017233c29e7c8457cb20deeb59c43a03cf3ac5b81d42159f89"
     },
     ".ai-context/ideas/rules.md": {
       "protected": false,
@@ -82,15 +82,15 @@
     },
     ".ai-context/tools/strategist-edit-guard/strategist_edit_guard.py": {
       "protected": true,
-      "sha256": "567e401f5b5f0c6ee8a2b6418e8dd06a4d17eeef89d955fe2dc884fc2439196a"
+      "sha256": "ff2e8f57716b4e4c5a5b511a6d3cee6919390b8516822837053c3afb773f68c4"
     },
     ".claude/agents/architecture-strategist.md": {
       "protected": true,
-      "sha256": "215c6d3b4f4f6bffb2a20aa160c6207977b47fb9eff43b6884d27b2338ee7fda"
+      "sha256": "ce8bab06695795d48f1b0664ba2f62f4eed78a38c07ac72af84a6ab128adfee1"
     },
     ".claude/agents/coder.md": {
       "protected": true,
-      "sha256": "93fd68af096dc5e620f9998f941c5f3727284b9a017db09e14728aad23062777"
+      "sha256": "8396382a6b57d4f7e192d354a15887cc8ddcaa62b8089426d3bfc1d45444b904"
     },
     ".claude/agents/impact-analyst.md": {
       "protected": true,
@@ -98,11 +98,11 @@
     },
     ".claude/agents/planner.md": {
       "protected": true,
-      "sha256": "e7081e53e5dab8010b69494405ecce4dbe2086c512476773c02f711c8451908c"
+      "sha256": "32857e770ebb10f6b919dfa677fb07501736488f8e42f225edd956d68fed0f2c"
     },
     ".claude/agents/research-reviewer.md": {
       "protected": true,
-      "sha256": "0ddf5b24396b208587956663c0e93978f4a5cd6f01d8bceb0603a9c52c143f4a"
+      "sha256": "bb0b560f9e8d91a704dfb07100f32799655a0b04cecb1880f020d86ce12795d9"
     },
     ".claude/agents/reviewer.md": {
       "protected": true,
@@ -174,7 +174,7 @@
     },
     "tests/test_doc_references.py": {
       "protected": true,
-      "sha256": "935d98ad26be5d7fee79be0190f68735de1c5e0e3fd5627760925dcae0ae0d6c"
+      "sha256": "d9b80eb625b3adca4201f8d979403f1c327c7aed7e636e613b9f7fc3ec0d2756"
     },
     "tests/test_docs_integrity.py": {
       "protected": true,
@@ -218,7 +218,7 @@
     },
     "tests/test_strategist_edit_guard.py": {
       "protected": true,
-      "sha256": "6dbbad6f5c1ce78f6627c1f4b9d6ec69e485999855e51a80b1d0f5ea8902af0c"
+      "sha256": "8e0f9676af31998ed873ce8f4d1f0f1fee6bfce5fc95a048d23e79292961a056"
     },
     "tests/test_subagent_freshness.py": {
       "protected": true,
