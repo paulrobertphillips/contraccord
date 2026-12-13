@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-13 11:40 EST by architecture-strategist. Reason: agent deployed (S4 coder).
+Written: 2026-12-13 11:47 EST by architecture-strategist. Reason: agent deployed (S4 coder back).
 
 ## Repo
-Branch: main   Suite: 1161 passed at 68b5a25, architecture-strategist
+Branch: main   Suite: 1161 passed at 1d86196, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| template-run-cost | DESKTOP-BQ9IJ92 | m01s04 — adjudicated; coder running | Wait for S4's coder; adjudicate its return and deploy the reviewer. | 2026-12-13 11:40 |
+| template-run-cost | DESKTOP-BQ9IJ92 | m01s04 — coder returned | Deploy S4's slice reviewer on `1d86196` against `m01/s04/kickoff.md`. | 2026-12-13 11:47 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
