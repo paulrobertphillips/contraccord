@@ -1,6 +1,6 @@
 # Session record
 
-Written: 2026-12-13 15:59 EST by architecture-strategist. Reason: plan close.
+Written: 2026-12-13 16:11 EST by architecture-strategist. Reason: row write (installer-version-0-2-0 opened without assessment).
 
 ## Repo
 Branch: main   Suite: 1167 passed at d4de5a6, architecture-strategist
@@ -13,7 +13,9 @@ Tree: clean
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
 ## Active assessments
-None.
+| topic | host | direction status | next action | written |
+|:--|:--|:--|:--|:--|
+| installer-version-0-2-0 | DESKTOP-BQ9IJ92 | approved | `/formulate-plan installer-version-0-2-0` | 2026-12-13 16:11 |
 
 ## Open (not tied to one plan)
 Escalations: none
