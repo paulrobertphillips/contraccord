@@ -264,13 +264,14 @@ def _sha(data):
 
 
 def _seed_source(rel):
-    """Where install reads a seed from: the open-work seed from its empty form, the rest from the
-    template's working copy. Hard-coded here so a wrong mapping in the script fails a test."""
-    return (
-        ".ai-context/tools/template/open-work-seed.md"
-        if rel == ".ai-context/open-work.md"
-        else rel
-    )
+    """Where install reads a seed from: the open-work, session-record and ideas-log seeds from
+    their empty forms, the rest from the template's working copy. Hard-coded here so a wrong
+    mapping in the script fails a test."""
+    return {
+        ".ai-context/open-work.md": ".ai-context/tools/template/open-work-seed.md",
+        ".ai-context/SESSION.md": ".ai-context/tools/template/session-seed.md",
+        ".ai-context/ideas/log.md": ".ai-context/tools/template/ideas-log-seed.md",
+    }.get(rel, rel)
 
 
 def _record(target):

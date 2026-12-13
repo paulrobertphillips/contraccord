@@ -28,6 +28,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -165,13 +166,14 @@ def _sha(data):
 
 
 def _seed_source(rel):
-    """Where install reads a seed from: the open-work seed from its empty form, the rest from the
-    template's working copy. Hard-coded here so a wrong mapping in the script fails a test."""
-    return (
-        ".ai-context/tools/template/open-work-seed.md"
-        if rel == ".ai-context/open-work.md"
-        else rel
-    )
+    """Where install reads a seed from: the open-work, session-record and ideas-log seeds from
+    their empty forms, the rest from the template's working copy. Hard-coded here so a wrong
+    mapping in the script fails a test."""
+    return {
+        ".ai-context/open-work.md": ".ai-context/tools/template/open-work-seed.md",
+        ".ai-context/SESSION.md": ".ai-context/tools/template/session-seed.md",
+        ".ai-context/ideas/log.md": ".ai-context/tools/template/ideas-log-seed.md",
+    }.get(rel, rel)
 
 
 # ---- success ----------------------------------------------------------------
@@ -180,7 +182,8 @@ def _seed_source(rel):
 def test_install_into_an_empty_repository(tmp_path, capsys):
     """Breaks if install does not create `.ai-context/` in a target that has none, skips a file
     class, writes a not-shipped file into a project, or writes anything but the template's bytes
-    (the open-work seed's being its empty form)."""
+    (the open-work, session-record
+    and ideas-log seeds' being their empty forms)."""
     target = _make_repo(tmp_path)
     _add_interpreter(target)
 
@@ -246,6 +249,103 @@ def test_a_fresh_install_starts_with_an_empty_open_work_list(tmp_path, capsys):
     after = installed.splitlines()
     tail = after[after.index("## Closed rows") + 1 :]
     assert [line for line in tail if line.strip()] == ["None yet."]
+
+
+def test_a_fresh_install_starts_with_an_empty_session_record(tmp_path, capsys, monkeypatch):
+    """Breaks if install copies the template's own session record into a new project (which is
+    then told of another project's plans, host and suite count, and whose record check passes or
+    fails with the template's record at the commit installed from), or if the empty form carries
+    a row or fails the installed project's own record check."""
+    copy_root = _template_copy(tmp_path)
+    working = copy_root / ".ai-context" / "SESSION.md"
+    text = working.read_bytes().decode("utf-8")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(eol)
+    # Each anchor is a line the record schema requires, so the planting does not depend on what
+    # the template's record holds on a given day.
+    lines.insert(
+        lines.index("## Repo") + 1, "Branch: planted   Suite: 999 passed at 0000000, by planted"
+    )
+    plans = lines.index("## Active plans")
+    separator = next(i for i in range(plans, len(lines)) if lines[i].startswith("|:--"))
+    lines.insert(
+        separator + 1,
+        "| planted-topic | PLANTED-HOST | m01s01 \u2014 kickoff owed | Planted. | 2026-01-01 00:00 |",
+    )
+    lines.insert(lines.index("## Open (not tied to one plan)") + 1, "Parked: planted work")
+    working.write_bytes(eol.join(lines).encode("utf-8"))
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+
+    rc = _install(target, root=copy_root)
+
+    assert rc == 0, capsys.readouterr().err
+    installed = (target / ".ai-context" / "SESSION.md").read_text(encoding="utf-8")
+
+    def section(body, heading):
+        rows = body.splitlines()
+        rest = rows[rows.index(heading) + 1 :]
+        end = next((i for i, line in enumerate(rest) if line.startswith("#")), len(rest))
+        return rest[:end]
+
+    assert [line for line in installed.splitlines() if "planted" in line.lower()] == []
+    plan_table = [line for line in section(installed, "## Active plans") if line.startswith("|")]
+    assert plan_table[2:] == []
+    assessments = [line for line in section(installed, "## Active assessments") if line.strip()]
+    assert assessments == ["None."]
+    spec = importlib.util.spec_from_file_location(
+        "installed_test_session_record_schema",
+        target / "tests" / "test_session_record_schema.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    # The module's dataclasses need to find it by name; monkeypatch removes the entry afterwards.
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+    schema = module.parse_schema(
+        module.README.read_text(encoding="utf-8"),
+        module.PLAN_TEMPLATE.read_text(encoding="utf-8"),
+        module.CHECKPOINT.read_text(encoding="utf-8"),
+    )
+    assert schema.problems == []
+    assert [str(v) for v in module.violations(installed, schema)] == []
+
+
+def test_a_fresh_install_starts_with_an_empty_ideas_log(tmp_path, capsys):
+    """Breaks if install copies the template's own ideas log, index rows or entries, into a new
+    project (whose first idea would then be numbered after the template's), or if the empty form
+    drifts from the log's headings and index table."""
+    copy_root = _template_copy(tmp_path)
+    working = copy_root / ".ai-context" / "ideas" / "log.md"
+    text = working.read_bytes().decode("utf-8")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(eol)
+    if lines[-1] == "":
+        lines.pop()
+    separator = next(i for i, line in enumerate(lines) if line.startswith("|:--"))
+    lines.insert(separator + 1, "| 999 | planted idea | open | not triaged | \u2014 | \u2014 |")
+    lines.extend(["## 999 \u00b7 planted idea", "**Raised:** planted."])
+    working.write_bytes((eol.join(lines) + eol).encode("utf-8"))
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+
+    rc = _install(target, root=copy_root)
+
+    assert rc == 0, capsys.readouterr().err
+    row = re.compile(r"^\|\s*\d+\s*\|")
+    entry = re.compile(r"^## \d+ \u00b7 ")
+
+    def structure(body):
+        return [
+            line
+            for line in body.splitlines()
+            if (line.startswith("#") and not entry.match(line))
+            or (line.startswith("|") and not row.match(line))
+        ]
+
+    installed = (target / ".ai-context" / "ideas" / "log.md").read_text(encoding="utf-8")
+    assert [line for line in installed.splitlines() if row.match(line)] == []
+    assert [line for line in installed.splitlines() if entry.match(line)] == []
+    assert structure(installed) == structure(working.read_text(encoding="utf-8"))
 
 
 def test_an_installed_project_passes_the_approved_tools_naming_test(tmp_path, capsys):

@@ -121,8 +121,8 @@ The classes (the milestone plan's file classes):
 - managed: install copies it and update replaces it. Every file not in another class. These, and
   only these, are in the manifest.
 - seed: install copies it only where the target has none; update never writes it.
-  The open-work seed is installed from its empty form beside this script, not from the
-  template's own list.
+  The open-work, session-record and ideas-log seeds are installed from empty forms beside this
+  script, not from the template's own files.
 - merged: install and update merge it into the target's own (settings and ignore file).
 - not shipped: belongs to the template repository and never reaches a project.
 - the record: the manifest itself, which cannot hold its own checksum.
@@ -187,9 +187,15 @@ NOT_SHIPPED_PATHS = ("README.md", "LICENSE")
 NOT_SHIPPED_FOLDER = ".ai-context/tools/template"
 TEMPLATE_SCRIPT = NOT_SHIPPED_FOLDER + "/template.py"
 OPEN_WORK = ".ai-context/open-work.md"
-# The template's own open-work list holds this repository's rows, which cite files a project
-# never receives, so install reads that seed from an empty form kept beside this script.
-SEED_SOURCES = {OPEN_WORK: NOT_SHIPPED_FOLDER + "/open-work-seed.md"}
+SESSION = ".ai-context/SESSION.md"
+IDEAS_LOG = ".ai-context/ideas/log.md"
+# The template's own open-work list, session record and ideas log hold this repository's rows,
+# state and ideas, so install reads those seeds from empty forms kept beside this script.
+SEED_SOURCES = {
+    OPEN_WORK: NOT_SHIPPED_FOLDER + "/open-work-seed.md",
+    SESSION: NOT_SHIPPED_FOLDER + "/session-seed.md",
+    IDEAS_LOG: NOT_SHIPPED_FOLDER + "/ideas-log-seed.md",
+}
 READER = ".ai-context/tools/project-settings/project_settings.py"
 # A template-only test is named so, to be covered without a list to edit.
 NOT_SHIPPED_TEST_PREFIX = "tests/test_template_"

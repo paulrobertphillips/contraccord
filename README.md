@@ -242,7 +242,7 @@ contraccord/
     ideas/                     the ideas log (seed) and its rules
     templates/                 templates for plan documents, and the writing standards
     tools/                     the scripts, and the list the main session may run (seed)
-      template/                install, update and uninstall, and the empty open-work list (not installed)
+      template/                install, update and uninstall, and three seeds' empty forms (not installed)
   .claude/
     agents/                    six agent definitions
     commands/                  nine commands
@@ -368,8 +368,10 @@ writes, so run `git status` in your project and commit or revert what it shows.
   `SESSION.md`, `principles/rules.md`, `principles/log.md`, `open-work.md`, `ideas/log.md` and
   `tools/APPROVED.md`.
   Install copies a seed only where your project has none, and update never writes one.
-  `open-work.md` is installed empty, from [its empty form](.ai-context/tools/template/open-work-seed.md)
-  in the template script's folder.
+  `open-work.md`, `SESSION.md` and `ideas/log.md` are installed empty, from their empty forms in
+  the template script's folder: [open-work](.ai-context/tools/template/open-work-seed.md),
+  [session record](.ai-context/tools/template/session-seed.md) and
+  [ideas log](.ai-context/tools/template/ideas-log-seed.md).
 * **Merged:** [`.claude/settings.json`](.claude/settings.json) and `.gitignore`, merged into your
   own as described under Install.
 * **Not installed:** this README, the licence, the template script's folder, and the tests named
@@ -499,6 +501,15 @@ its `.ai-context/open-work.md`. They cite files your project does not have, so
 added none, replace the file with [the empty form](.ai-context/tools/template/open-work-seed.md).
 Update will not do it, because the file is a seed. Uninstall will afterwards leave the file as you
 edited it.
+
+A project installed before the session record and ideas log were installed empty holds the
+template's own in `.ai-context/SESSION.md` and `.ai-context/ideas/log.md`. Its session record may
+list the template's plans, assessments and owed items as the project's own, and its ideas log holds
+the template's ideas. Remove every row and Open line in the session record that your project did
+not write, and every idea in the ideas log that it did not add, both index row and entry. If it
+added no ideas, replace the log with
+[the empty form](.ai-context/tools/template/ideas-log-seed.md). Update will not do it, because both
+files are seeds.
 
 ### Moving your principles into two files
 
