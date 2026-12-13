@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-13 16:47 EST by architecture-strategist. Reason: agent deployed (S1 coder).
+Written: 2026-12-13 17:06 EST by architecture-strategist. Reason: agent deployed (coder back).
 
 ## Repo
-Branch: main   Suite: 1167 passed at 60bb102, architecture-strategist
+Branch: main   Suite: 1168 passed at f83cc53, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| installer-version-0-2-0 | DESKTOP-BQ9IJ92 | m01s01 — adjudicated; coder running | Record the coder's return; deploy a reviewer. | 2026-12-13 16:47 |
+| installer-version-0-2-0 | DESKTOP-BQ9IJ92 | m01s01 — coder returned | Deploy a fresh reviewer of f83cc53. | 2026-12-13 17:06 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
