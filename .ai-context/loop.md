@@ -94,13 +94,20 @@
      criteria and Validation expectations. The diff runs from the sha `plan.md` was authored at to
      the last commit of the slice that closed last, so a re-run's range takes in the fix slice. It
      covers only what no slice review could see: cross-slice interaction and milestone-level
-     criteria. It does not re-review slices. Its brief passes `model: opus` (README, "Model assignments").
+     criteria. It does not re-review slices. It reads, as part of its contract, the
+     `## Adjudication` section of each of the milestone's kickoffs and each verbatim slice's
+     subsection of `plan.md`'s `## Adjudication`. A ruling there that narrowed scope, deferred work
+     or approved a deviation is part of what the criteria mean: a diff that follows it is not a
+     finding, and a diff that goes past it is one. It may open the rest of any kickoff where a
+     cross-slice finding turns on what that slice was scoped to do. Its brief passes
+     `model: opus` (README, "Model assignments").
    - **No reviewer reviews a kickoff.** A kickoff is planning, and the architecture-strategist
      adjudicates it.
 
    **Every deployment is a fresh agent.** A slice's re-review is a new reviewer briefed from
    the slice's review file, its kickoff, `plan.md` and the new diff; a milestone-close re-run is one
-   briefed from the milestone's review files, `plan.md` and the extended range. A verbatim slice's
+   briefed from the milestone's review files, `plan.md`, the kickoffs' `## Adjudication` sections
+   and the extended range. A verbatim slice's
    re-review is briefed from its review file, its entry in `plan.md` and the new diff. No agent is
    ever resumed or messaged. So a brief keeps each command it asks for under that command's
    timeout: a command that times out inside a subagent moves to the background, and the agent is

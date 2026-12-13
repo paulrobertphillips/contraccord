@@ -41,7 +41,10 @@ Your brief names one of three. Each is defined in `.ai-context/loop.md`, loop st
 - **A milestone-close review** audits the milestone's cumulative diff, over the range your
   brief names, against `plan.md`'s Acceptance criteria and Validation expectations. It covers
   only what no slice review could see: how the slices interact, and the milestone-level
-  criteria. It does not re-review slices.
+  criteria. It does not re-review slices. It reads each kickoff's `## Adjudication` section,
+  and each verbatim slice's subsection of `plan.md`'s `## Adjudication`, as part of its
+  contract (loop step 7). It may open the rest of a kickoff where a cross-slice finding turns
+  on that slice's scope.
 
 No reviewer reviews a kickoff.
 

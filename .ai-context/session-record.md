@@ -86,7 +86,9 @@ Parked: / Blocked: / Proof debt: <optional; work outside any plan>
   `.ai-context/routing.md`, "SESSION.md rows".
 - **The Resume section** (in `index.md`): `Written: <time> on <host>`, `Last commit when written`
   (the HEAD read, never a self-reference), `Last closed`, `Agents`, plan-local owed items and
-  escalations, and the `To resume, read only` / `Do not read` lines. It never repeats the next
+  escalations, and the `To resume, read only` / `Do not read` lines. The `Do not read` line never
+  names what `.ai-context/loop.md`, "How much of a plan to read", lists for the record's altitude.
+  It never repeats the next
   action or the open slice's phase, which live only in the SESSION.md row, and it has no altitude
   of its own: the row's open step gives it (above). A resume inside a milestone checks the row's
   phase against the slice's folder, where every phase can be read (`.ai-context/plans.md`, "Plans in `tasks/`", "Review

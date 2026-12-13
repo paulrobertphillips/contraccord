@@ -14,7 +14,7 @@
     },
     ".ai-context/loop.md": {
       "protected": false,
-      "sha256": "8f28b8e47bd8be1bda03fcccb719fcdd8e8d05fd298bae9460b949f8338fb0bd"
+      "sha256": "504fff25b7277e33e64a5fc3f0cdaf19b79d4ff724e86404e87c759ac37e02ff"
     },
     ".ai-context/plans.md": {
       "protected": false,
@@ -26,7 +26,7 @@
     },
     ".ai-context/session-record.md": {
       "protected": false,
-      "sha256": "632c9c5697a0487eb7238bfdbd876e2c079ac2d6becbfcdc16dbb7617a9d06bd"
+      "sha256": "6d91145f74866e18ea34d834675ba981bbf30140a97687658d18cc2dbb1c44fe"
     },
     ".ai-context/templates/elaboration.md": {
       "protected": false,
@@ -106,7 +106,7 @@
     },
     ".claude/agents/reviewer.md": {
       "protected": true,
-      "sha256": "d2b88b1fe3bb3713ff97f65c7dbb033917b97b832d5346afcd109d31f79d4218"
+      "sha256": "cee82cb8b7d864d8429ddf1e2a20cb0627ac0f1f7123f370ca61208c6da2fea6"
     },
     ".claude/commands/assess-ideas.md": {
       "protected": false,
