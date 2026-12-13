@@ -735,7 +735,7 @@ def _set_record_version(target, version):
 def test_a_downgrade_is_refused(tmp_path, capsys):
     """Breaks if an older template overwrites the files of a newer one."""
     target = _installed(tmp_path)
-    _set_record_version(target, "0.2.0")
+    _set_record_version(target, f"{int(T.VERSION.split('.')[0]) + 1}.0.0")
     before = _snapshot(target)
     capsys.readouterr()
 

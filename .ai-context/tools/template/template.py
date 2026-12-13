@@ -161,7 +161,7 @@ from pathlib import Path, PurePath, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[3]
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 RECORD = ".ai-context/manifest.json"
 GIT = "git"
 MARKER = ".ai-context/installed"

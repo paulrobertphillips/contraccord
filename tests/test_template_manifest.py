@@ -210,6 +210,16 @@ def test_the_version_is_three_numbers():
     assert recorded["version"] == T.VERSION
 
 
+def test_the_version_is_this_release():
+    """Breaks if the installer's version, or the manifest's copy of it, is anything but this
+    release's 0.2.0. Every other check compares with `T.VERSION`, so setting both back to an
+    older number would pass them all. Each release changes this literal with the value, on
+    purpose: a version change is then made in two places a reviewer sees."""
+    assert T.VERSION == "0.2.0"
+    recorded = json.loads((REPO / T.RECORD).read_text(encoding="utf-8"))
+    assert recorded["version"] == "0.2.0"
+
+
 # ---- synthetic trees --------------------------------------------------------
 
 PROTECTED_CASES = [
