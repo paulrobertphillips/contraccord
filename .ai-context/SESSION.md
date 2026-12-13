@@ -1,15 +1,15 @@
 # Session record
 
-Written: 2026-12-13 11:22 EST by architecture-strategist. Reason: escalation (S4 drop or run).
+Written: 2026-12-13 11:33 EST by architecture-strategist. Reason: escalation ruled (S4 runs).
 
 ## Repo
-Branch: main   Suite: 1161 passed at 62dc0c7, architecture-strategist
+Branch: main   Suite: 1161 passed at 5ee8606, architecture-strategist
 Tree: clean
 
 ## Active plans
 | topic | host | open step | next action | written |
 |:--|:--|:--|:--|:--|
-| template-run-cost | DESKTOP-BQ9IJ92 | m01s04 — kickoff written | The owner's ruling on S4's O1: drop the trim, or run option B. | 2026-12-13 11:22 |
+| template-run-cost | DESKTOP-BQ9IJ92 | m01s04 — adjudicated | Deploy S4's coder to apply option B, every edit in `m01/s04/kickoff.md`. | 2026-12-13 11:33 |
 
 Resume one with `/resume-plan <topic>`. Its detail is in `tasks/<topic>/index.md`, section Resume.
 
