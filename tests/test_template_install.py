@@ -26,6 +26,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -163,12 +164,23 @@ def _sha(data):
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
+def _seed_source(rel):
+    """Where install reads a seed from: the open-work seed from its empty form, the rest from the
+    template's working copy. Hard-coded here so a wrong mapping in the script fails a test."""
+    return (
+        ".ai-context/tools/template/open-work-seed.md"
+        if rel == ".ai-context/open-work.md"
+        else rel
+    )
+
+
 # ---- success ----------------------------------------------------------------
 
 
 def test_install_into_an_empty_repository(tmp_path, capsys):
     """Breaks if install does not create `.ai-context/` in a target that has none, skips a file
-    class, writes a not-shipped file into a project, or writes anything but the template's bytes."""
+    class, writes a not-shipped file into a project, or writes anything but the template's bytes
+    (the open-work seed's being its empty form)."""
     target = _make_repo(tmp_path)
     _add_interpreter(target)
 
@@ -180,7 +192,7 @@ def test_install_into_an_empty_repository(tmp_path, capsys):
     for rel, entry in recorded["files"].items():
         assert T.file_sha256(target / rel) == entry["sha256"], rel
     for rel in T.SEEDS:
-        assert (target / rel).read_bytes() == (REPO / rel).read_bytes(), rel
+        assert (target / rel).read_bytes() == (REPO / _seed_source(rel)).read_bytes(), rel
     assert (target / T.SETTINGS).read_bytes() == (
         json.dumps(_template_settings(), indent=2) + "\n"
     ).encode("utf-8")
@@ -196,6 +208,44 @@ def test_install_into_an_empty_repository(tmp_path, capsys):
         assert not (target / rel).exists(), rel
     assert list((target / "tests").glob("test_template_*")) == []
     assert f"{PY} -m pytest" in out.out
+
+
+def test_a_fresh_install_starts_with_an_empty_open_work_list(tmp_path, capsys):
+    """Breaks if install copies the template's own open-work list, rows and closed rows included,
+    into a new project (whose reference check then fails on rows citing files it never received),
+    or if the empty form drifts from the list's headings and tables."""
+    copy_root = _template_copy(tmp_path)
+    working = copy_root / ".ai-context" / "open-work.md"
+    text = working.read_bytes().decode("utf-8")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(eol)
+    first_separator = next(i for i, line in enumerate(lines) if line.startswith("|--"))
+    lines.insert(first_separator + 1, "| 999 | planted | `.ai-context/planted.md` | none |")
+    closed = lines.index("## Closed rows")
+    first_text = next(i for i in range(closed + 1, len(lines)) if lines[i].strip())
+    lines.insert(first_text, "- 998: planted closed row")
+    working.write_bytes(eol.join(lines).encode("utf-8"))
+    target = _make_repo(tmp_path)
+    _add_interpreter(target)
+
+    rc = _install(target, root=copy_root)
+
+    assert rc == 0, capsys.readouterr().err
+    row = re.compile(r"^\|\s*\d+\s*\|")
+
+    def structure(body):
+        return [
+            line
+            for line in body.splitlines()
+            if line.startswith("#") or (line.startswith("|") and not row.match(line))
+        ]
+
+    installed = (target / ".ai-context" / "open-work.md").read_text(encoding="utf-8")
+    assert [line for line in installed.splitlines() if row.match(line)] == []
+    assert structure(installed) == structure(working.read_text(encoding="utf-8"))
+    after = installed.splitlines()
+    tail = after[after.index("## Closed rows") + 1 :]
+    assert [line for line in tail if line.strip()] == ["None yet."]
 
 
 def test_an_installed_project_passes_the_approved_tools_naming_test(tmp_path, capsys):

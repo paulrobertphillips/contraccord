@@ -263,6 +263,16 @@ def _sha(data):
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
+def _seed_source(rel):
+    """Where install reads a seed from: the open-work seed from its empty form, the rest from the
+    template's working copy. Hard-coded here so a wrong mapping in the script fails a test."""
+    return (
+        ".ai-context/tools/template/open-work-seed.md"
+        if rel == ".ai-context/open-work.md"
+        else rel
+    )
+
+
 def _record(target):
     return json.loads((target / T.RECORD).read_text(encoding="utf-8"))
 
@@ -392,7 +402,7 @@ def test_install_records_what_it_added_to_an_empty_repository(tmp_path, capsys):
     record = _record(target)
     template = _template_settings()
     assert record["added"] == {
-        "seeds": {rel: _sha((REPO / rel).read_bytes()) for rel in T.SEEDS},
+        "seeds": {rel: _sha((REPO / _seed_source(rel)).read_bytes()) for rel in T.SEEDS},
         "settings": {
             "whole": True,
             "agent": "architecture-strategist",
@@ -444,7 +454,7 @@ def test_install_records_only_what_it_added(tmp_path, capsys, case):
         for hook in group["hooks"]:
             hook["command"] = hook["command"].replace(PY, OWN_PY)
     seeds = {
-        rel: _sha((REPO / rel).read_bytes())
+        rel: _sha((REPO / _seed_source(rel)).read_bytes())
         for rel in T.SEEDS
         if rel not in ("CLAUDE.md", "pytest.ini", T.PROJECT)
     }

@@ -242,7 +242,7 @@ contraccord/
     ideas/                     the ideas log (seed) and its rules
     templates/                 templates for plan documents, and the writing standards
     tools/                     the scripts, and the list the main session may run (seed)
-      template/                install, update and uninstall (not installed)
+      template/                install, update and uninstall, and the empty open-work list (not installed)
   .claude/
     agents/                    six agent definitions
     commands/                  nine commands
@@ -368,6 +368,8 @@ writes, so run `git status` in your project and commit or revert what it shows.
   `SESSION.md`, `principles/rules.md`, `principles/log.md`, `open-work.md`, `ideas/log.md` and
   `tools/APPROVED.md`.
   Install copies a seed only where your project has none, and update never writes one.
+  `open-work.md` is installed empty, from [its empty form](.ai-context/tools/template/open-work-seed.md)
+  in the template script's folder.
 * **Merged:** [`.claude/settings.json`](.claude/settings.json) and `.gitignore`, merged into your
   own as described under Install.
 * **Not installed:** this README, the licence, the template script's folder, and the tests named
@@ -490,6 +492,13 @@ template's group then replaces it, at the end of that event's list. A file the t
 longer manages, and any other settings entry install added that the template no longer
 carries, are listed and left in place. It refuses a project whose recorded version is newer
 than the template's.
+
+A project installed before the open-work list was installed empty holds the template's own rows in
+its `.ai-context/open-work.md`. They cite files your project does not have, so
+`tests/test_doc_references.py` fails on them. Delete every row your project did not add, or, if it
+added none, replace the file with [the empty form](.ai-context/tools/template/open-work-seed.md).
+Update will not do it, because the file is a seed. Uninstall will afterwards leave the file as you
+edited it.
 
 ### Moving your principles into two files
 
