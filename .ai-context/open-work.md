@@ -1,9 +1,9 @@
 # Open work
 
 **What this is about.** Work about the development system that is known and not yet done, kept in
-one list. Each item has a number, what it is, where it is in the files, and its next step. The rows
-this file ships with are known limitations of the development system as installed; a plan adds
-its own when it leaves work open.
+one list. Each item has a number, what it is, where it is in the files, and its next step. A plan
+adds its rows when it leaves work open. A new project's copy starts with none: the rows here are
+this repository's own.
 
 **Why it matters.** Plan folders are untracked and deleted from time to time, so this page is the
 one list that holds what they leave open. An item missing from it is work nobody will be asked
@@ -148,9 +148,10 @@ finds its item, open or closed.
 | 112 | The uninstall, update and interpreter test files' docstrings say the ceiling setting stops git looking above the temporary folder; the shared builds sit outside it and are contained by their own `git init`. Holds today; a docstring edit is a test change (from publication-docs M3 milestone-close review, W3) | `tests/test_template_uninstall.py`; `tests/test_template_update.py`; `tests/test_template_interpreter.py` | Anyone edits those helpers |
 | 113 | Re-run the counting scripts in `assess/probes/` and `assess/probes_adts/` on ADTS and compare with the assessment of idea 3. The savings template-run-cost was planned for are estimates until then. The folder is untracked and purged periodically, so the scripts must be kept until the re-run (from template-run-cost, root index) | `tasks/template-run-cost/assess/` | Two weeks after ADTS takes the update |
 | 114 | Whether a verbatim slice may always include the manifest rebuild, as a change to `.ai-context/plans.md`, "The verbatim slice". It changes a rule of the contract; template-run-cost needed it once (from template-run-cost M1, D2) | `.ai-context/plans.md`, "The verbatim slice" | The next verbatim slice planned on a file the manifest lists |
-| 115 | A fresh install fails `test_every_reference_resolves`: install copies this template's own `.ai-context/open-work.md`, whose rows cite 46 paths that are not installed. It predates template-run-cost; the owner ruled it separate, 2026-12-12 (from template-run-cost M1, E2) | `.ai-context/open-work.md`; `.ai-context/tools/template/template.py` | Its trigger, template-run-cost's close, fired on 2026-12-13; otherwise a new project being installed |
 | 116 | Make a failure found through the reference check's fallback name the old file that was read. It adds a second name to every message, for a case that ends when a project migrates (from template-run-cost M1 S1 kickoff) | `tests/test_doc_references.py` | A project reports being misled by such a message |
 
 ## Closed rows
 
-None yet.
+- 115: closed 2026-12-13 by topic fresh-install-references. Install now writes a new project's
+  open-work list, session record and ideas log from empty forms of their own, and a fresh install
+  passes its suite.
