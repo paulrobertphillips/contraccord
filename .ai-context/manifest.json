@@ -114,7 +114,7 @@
     },
     ".claude/commands/checkpoint.md": {
       "protected": false,
-      "sha256": "387c0ddbfb119f62d25d3822f04e1987f6b436f6f9021e7bfb74a7dd6b8db284"
+      "sha256": "2abc8c6de99a5f980c2e29a60d4de63fbe212582fb3308005a130c90dc909112"
     },
     ".claude/commands/close-plan.md": {
       "protected": false,
@@ -138,7 +138,7 @@
     },
     ".claude/commands/resume-plan.md": {
       "protected": false,
-      "sha256": "f8f192d3d24a1576bfc478a8e728d2927bd387e336bc4be60bd244342e2a99a1"
+      "sha256": "3171b771d59e5b212a107009ea517a1abb680a96e44a356178ba0a6da1a39993"
     },
     ".claude/commands/start-up.md": {
       "protected": false,

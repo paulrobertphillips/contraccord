@@ -1,5 +1,5 @@
 ---
-description: Resume one planned plan after a /clear or a compaction (state per `.ai-context/routing.md`, "Routing"), at the record's altitude - reconcile the record with git and ListAgents, then stop
+description: Resume one planned plan after a /clear or a compaction, at the record's altitude - reconcile the record with git and ListAgents, then stop
 ---
 
 Resume a plan that is mid-flight. This is a reconciliation, not a start of work: it ends in a
@@ -7,11 +7,8 @@ one-screen report and a wait.
 
 Topic argument: `$ARGUMENTS`
 
-`.ai-context/SESSION.md` is already in context: the `SessionStart` hook printed it,
-on `startup`, `clear`, `compact` and `resume` alike; that it fires on `resume` in the VS Code
-extension is unverified. Do not re-read it; if it is not in context, read it once and say so in
-the report. The plan layout is in `.ai-context/plans.md`, "Plans in `tasks/`", "Layout"; the session-log
-format is in `.ai-context/routing.md`, "The session log"; the Resume schema is in `.ai-context/session-record.md`, "The session record".
+`.ai-context/SESSION.md` is already in context: the `SessionStart` hook printed it. Do not re-read
+it; if it is not in context, read it once and say so in the report.
 
 ## What to do
 
@@ -37,11 +34,8 @@ format is in `.ai-context/routing.md`, "The session log"; the Resume schema is i
    `Last commit when written`. Commits after that sha are work the record does not describe. After a
    clear that usually means nothing is missing; after an auto-compaction it means the lossy summary
    is the only record of why, so say which commits those are.
-5. **Run `ListAgents`.** Mark every agent named in the Resume section found or LOST. Subagent ids do
-   not survive a `/clear` (measured 2026-10-08), so LOST is the expected answer after one; the
-   `holds` note is what lets a successor be briefed. Wait for an agent still running; never deploy a
-   duplicate over it. Any other agent is never resumed: its successor is a fresh deployment briefed
-   from the `holds` note. A resume deploys no agent. Output found for an agent recorded
+5. **Run `ListAgents`.** Mark every agent named in the Resume section found or LOST. A resume
+   deploys no agent. Output found for an agent recorded
    `running`, or `failed`, is unverified, whether the agent is found or LOST; a `returned` agent's
    output is not made unverified by its id being LOST (`.ai-context/session-record.md`, "A `/checkpoint`
    mid-slice", its second bullet, and `.ai-context/session-record.md`, "`Agents`").
@@ -65,8 +59,7 @@ format is in `.ai-context/routing.md`, "The session log"; the Resume schema is i
    the id from the hook's `Session id:` line, the host from the same line, the timestamp from
    `date -Iseconds`, and the step (here, the first token of the SESSION.md row's open step, one
    token with no space; a caller that supplies its own step uses that). Append by Edit. If the id is
-   not visible, write nothing and say so: a placeholder id is a fabricated value that looks like
-   data.
+   not visible, write nothing and say so.
 8. **Report in one screen.** Open with the four-part summary of `.ai-context/templates/writing.md`,
    "The summary". Then:
    - where the plan stands, and whether the record matched git and ListAgents
@@ -89,7 +82,5 @@ format is in `.ai-context/routing.md`, "The session log"; the Resume schema is i
 
 If the Resume section is missing, or the gap check shows the record is badly stale, or step 6 found
 no row or a stale open step, resume is not available and reconstruction is the job. Say so
-plainly. Reconstructing from git and the index is a
-different task with a different cost, and presenting it as a resume is how a session spends an hour
-before anything is reportable. A record that read as current while being wrong is a finding to
-report, not something to correct silently.
+plainly, and do not present a reconstruction as a resume. A record that read as current while
+being wrong is a finding to report, not something to correct silently.

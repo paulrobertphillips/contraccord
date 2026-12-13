@@ -4,14 +4,12 @@ description: Write the session record for one plan at one occasion, commit it, a
 
 Write the session record now, so this session can end without losing anything. The session record
 is `.ai-context/SESSION.md` and the plan's Resume section; its schema is `.ai-context/session-record.md`,
-"The session record". "Checkpoint" means this command and nothing else.
+"The session record".
 
 Arguments: `$ARGUMENTS`
 
-The arguments are a topic and then an occasion. With no occasion the occasion is `on demand`, which
-is how the owner runs it, at any time. This is one procedure shared by the owner and the
-architecture-strategist: whoever types it, the command runs in the architecture-strategist's
-session, so each write below is that seat's.
+The arguments are a topic and then an occasion; with no occasion it is `on demand`. Whoever types
+it, the command runs in the architecture-strategist's session, so each write below is that seat's.
 
 ## Occasions
 
@@ -30,9 +28,6 @@ and never duplicated (`.ai-context/session-record.md`, "A `/checkpoint` mid-slic
 `.ai-context/templates/plan.md`, "Slices"). At the other occasions the command writes, commits,
 reports and returns.
 
-The owner may run `/checkpoint` at any time, including after the session has run it for a
-milestone close; it then runs as `on demand`.
-
 ## What to do
 
 1. **Resolve the arguments.** Begin the report by echoing the arguments above. The first word is
@@ -49,70 +44,52 @@ milestone close; it then runs as `on demand`.
    of the occasion, update the global sections only, and say so in the report.
 2. **Gather the state** — `git rev-parse --short HEAD`, `git log -1 --format=%s`,
    `git status --short`, `hostname`, and the current local time (`date "+%Y-%m-%d %H:%M %Z"`).
-   **Never write a time or a commit you did not read.** A fabricated figure in a file that
-   presents itself as current is the failure this file exists to prevent.
 3. **Reach the safe point,** at the occasions that stop. Finish the phase the slice is in only
    where that needs no new agent. A returned coder not yet recorded is recorded as
    `.ai-context/plans.md`, "Review files" gives that record to the architecture-strategist (for a
    verbatim slice, in its subsection of `plan.md`'s `## Adjudication`); one already recorded is not
-   recorded again. If an agent is running and the session must end first, record it `running` in
-   the Resume section with its id, `holds` note and output, and write `; <role> running` in the
-   row (`.ai-context/session-record.md`, "A `/checkpoint` mid-slice").
+   recorded again. An agent still running when the session must end is recorded as
+   `.ai-context/session-record.md`, "A `/checkpoint` mid-slice", gives.
 4. **Update the plan's Resume section** in `tasks/<topic>/index.md`, by Edit. If that file does
-   not exist (a topic has none until `/formulate-plan` writes its root index), skip this step, say so in
-   the report, and never create the file: `.ai-context/routing.md`,
-   "Routing", reads its existence as a root index written. Steps 6, 7, 8 and 9 still run. Step 5 writes no close line for such a topic.
+   not exist, skip this step, say so in the report, and never create the file:
+   `.ai-context/routing.md`, "Routing", reads its existence as a root index written. Steps 6, 7, 8
+   and 9 still run. Step 5 writes no close line for such a topic.
    - `Written:` with the time and `on <host>`.
-   - **`Last commit when written`: the sha from step 2.** It is the HEAD you read, so the field is
-     true as written and stays resolvable; the commit that carries the session record is necessarily
-     the one after it. Do **not** write "this one" or any other self-reference: such wording is
-     falsified by the very next commit, while the `SessionStart` hook still prints it as current.
-     A session record cannot name its own hash.
+   - **`Last commit when written`: the sha from step 2,** never "this one" or any other
+     self-reference: the commit that carries the record is the one after it.
    - `Last closed`, plan-local owed items and escalations, and the two reading lines. The
      `Do not read` line is the valuable half — name the expensive things that look relevant and
      are not.
    - **Agents:** run `ListAgents` rather than trusting memory. For every agent this session
      deployed on the plan that a successor might need, record it with the fields
-     `.ai-context/session-record.md`, "`Agents`" lists, and no others. Subagent ids do not survive a
-     `/clear` (measured 2026-10-08: "No transcript found"), so the `holds` note is what lets a
-     successor be briefed; an id without one is worth nothing.
-   - Never the next action: that lives only in the SESSION.md row.
+     `.ai-context/session-record.md`, "`Agents`" lists, and no others.
 5. **Append a close line only if this session earned it.** By Edit, to
-   `tasks/<topic>/_ai_session_id.log`, before committing, and before step 6 writes the row: the
-   row's open step must never name a closed window the log does not close. The only lines this
-   command may append:
+   `tasks/<topic>/_ai_session_id.log`, before committing, and before step 6 writes the row. The
+   only lines this command may append:
    - `close mNNsNN`, only at `slice close`, and only when in this session the
      architecture-strategist adjudicated that slice's last review as APPROVE, or the owner declined
      or deferred its fix round, and no fix round is pending (`.ai-context/routing.md`, "The session log").
    - `close mNN`, only at `milestone close` after the owner's close, and only when the owner
-     closed the milestone in this session. A `/checkpoint` with no close from the
-     owner closes nothing.
-   - Only when that line is not already in the log. A second `close` for one step opens a window
-     the step does not have.
+     closed the milestone in this session.
+   - Only when that line is not already in the log.
    - **Never** `close assess`, `close plan`, `close mNNplan` or `close stepNN`, nor the `close` a
-     drop writes. The first three record the owner's decision and are written by the session that
-     receives it, at that moment (`.ai-context/routing.md`, "The session log"); a drop's is written by `/close-plan`
-     (`.claude/commands/close-plan.md`, "Occasions"). If this session received one and its line is
+     drop writes: their writers are in `.ai-context/routing.md`, "The session log", and
+     `.claude/commands/close-plan.md`, "Occasions". If this session received one and its line is
      missing, do not write it; name it as missing in the report.
    - An event is one this session saw happen, never one inferred from files.
 6. **Edit `.ai-context/SESSION.md`, never Write it.** Change the topic's row, in whichever table
    (Active plans, Active assessments) holds it, and the global lines (`Written:`, Repo, Open,
    Deadline watch) only where they changed. Another session may own another row; leave it alone.
    - **The open step is written in one of the session record's forms** (`.ai-context/session-record.md`, "The session record", the
-     open-step list). Its first token is the log step of the window that is open: one token, no
-     space, with no `close` line for it in the log. After it comes a word that file lists for that
-     form, or for a slice the phase words of `.ai-context/templates/plan.md`, "Slices". If the row
-     on disk is in none of these forms, replace it and report the old value as a stale record
-     (step 9).
+     open-step list). If the row on disk is in none of these forms, replace it and report the old
+     value as a stale record (step 9).
    - **After a `close mNN` with milestones left,** the open step is `mNNplan owed` for the next
      milestone in the root index's order, which is not always the next number. The next action is
-     the owner's permission to formulate that `plan.md`, naming each protected file the milestone is
-     expected to change or saying none is expected (`.ai-context/loop.md`, loop step 9, "The owner's gates", the bullet
-     on naming protected files; `.ai-context/routing.md`, "SESSION.md rows").
-   - **`Written:` is replaced whole, never extended,** as one sentence: the time, the seat, and
-     `Reason:`, which is the occasion, or `escalation ruled` at the run after an escalation's
-     ruling (`.claude/commands/checkpoint.md`, "Occasions"), with at most one parenthetical saying
-     what happened. It carries no earlier occasion (`.ai-context/session-record.md`, "The session record").
+     the owner's permission to formulate that `plan.md`, asked as `.ai-context/loop.md`, loop step 9,
+     "The owner's gates", gives (`.ai-context/routing.md`, "SESSION.md rows").
+   - **`Written:` is replaced whole, never extended,** as `.ai-context/session-record.md`, "The
+     session record", gives. `Reason:` is the occasion, or `escalation ruled` at the run after an
+     escalation's ruling.
    - **Suite:** run the suite runner exactly as the approved-tools list writes it,
      after this step's other edits, so that the SESSION.md schema test reads them. Write the
      counts from the last line it prints, without the time, with the sha from step 2 and `architecture-strategist`. While a
@@ -126,8 +103,7 @@ milestone close; it then runs as `on demand`.
    and nothing under `tasks/` is tracked. The message names the occasion, what closed and what is
    owed.
 9. **Report in one screen.** Open with the four-part summary of `.ai-context/templates/writing.md`,
-   "The summary". SESSION.md and the Resume section keep their fixed schema and take no summary
-   (same section). Then: the topic, the occasion, what landed, what is owed and by whom, and the
+   "The summary". Then: the topic, the occasion, what landed, what is owed and by whom, and the
    next action. Each problem the report raises (a stale record replaced, a close line missing and
    not written, an agent left running) states the three things in
    `.ai-context/templates/writing.md`, "Every problem, risk or escalation". Then one closing line,
@@ -139,19 +115,8 @@ milestone close; it then runs as `on demand`.
    - At `agent deployed` and `slice close`, where the loop goes on without the owner: never that it
      is safe to `/clear`. Name what is running or what deploys next, and say not to clear because it
      reports to this session. Then say what is known of `/compact`: one manual compaction has
-     left a running coder still reporting to its session, and nothing more is measured. For
-     example: "S6 coder running; a reviewer follows when it returns. Don't `/clear`: the coder
-     reports to this session. One `/compact` has left a running coder reporting; nothing more
-     is measured."
-
-   A compaction can also happen unasked, while the owner is away and an agent is running (idle
-   auto-compaction). The record this command writes at `agent deployed` is what covers it: the
-   agent's entry in the Resume section's `Agents`, and `; <role> running` in the row. What the
-   harness does to a running agent in that case, and whether the `SessionStart` hook fires
-   after it, is unverified.
+     left a running coder still reporting to its session, and nothing more is measured.
 
 ## What not to put in it
 
-No `.env` value, ever. A `SessionStart` hook prints SESSION.md verbatim into context at every
-session start, so it is read far more often than it is written.
-Nothing in either schema asks for a secret; keep it that way.
+No `.env` value, ever. Nothing in either schema asks for a secret; keep it that way.
