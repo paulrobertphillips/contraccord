@@ -9,7 +9,7 @@ Append-only. The status key, the class key and the triage rubric are in
 |:--|:--|:--|:--|:--|:--|
 | 1 | Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features | built | plan | — | — |
 | 2 | A git branch per topic: created by `/formulate-plan`, merged to `main` and deleted by `/close-plan` | open | not triaged | — | — |
-| 3 | A round of changes that make the template cheaper to run | open | plan | — | — |
+| 3 | A round of changes that make the template cheaper to run | built | plan | — | — |
 | 4 | A trial of the planner on Sonnet instead of Opus | open | not triaged | — | — |
 
 ## 1 · Publication pass on `README.md` and `docs/contraccord.html`, then a shortlist of distinctive features
@@ -57,7 +57,7 @@ which the owner is ready to begin work on the topic.
 ## 3 · A round of changes that make the template cheaper to run
 
 **Raised:** the owner, 2026-12-12.
-**Status:** open
+**Status:** built — topic template-run-cost closed 2026-12-13
 **Class:** plan. Approved by the owner, 2026-12-12, with two rulings. A cost that keeps recurring
 counts as a cost of delay for this idea only; the triage rubric is unchanged, and read as written it
 would have given `record`. The startup reading list is also cut to `README.md` and `loop.md`, with
