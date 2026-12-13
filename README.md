@@ -234,7 +234,7 @@ contraccord/
     routing.md                 how a topic moves from idea to plan, and its records
     session-record.md          the schema of the session record
     development-principles.md  three principles, and when a decision goes to you
-    principles.md              your project's principles and decision log (seed)
+    principles/                your project's principles and decision log (seeds)
     SESSION.md                 where the work stands (seed)
     open-work.md               work waiting on you or on a trigger (seed)
     project.json               your project's settings (seed)
@@ -285,16 +285,16 @@ command that takes a topic refuses any other form.
 
 ## 8. Agents
 
-Each agent is a file in [`.claude/agents/`](.claude/agents/). The model is the one its definition
-names.
+Each agent is a file in [`.claude/agents/`](.claude/agents/). The model and the effort are the ones
+its definition names.
 
 | Agent | Model | What it does |
 |:--|:--|:--|
-| [`architecture-strategist`](.claude/agents/architecture-strategist.md) | `opus` | The main session. Writes the root index and each milestone's plan, deploys the other agents, settles their disagreements and keeps the session record. Decides nothing, edits no code, tests or scripts, and runs only the approved commands. |
-| [`planner`](.claude/agents/planner.md) | `opus` | Writes one slice's kickoff: the files, the gaps between the plan and the code on disk, the checks and the mutations. Writes no code. |
-| [`coder`](.claude/agents/coder.md) | `sonnet` | Carries out one slice against its kickoff, writing the code and its tests together, and runs the named mutations before it commits. |
+| [`architecture-strategist`](.claude/agents/architecture-strategist.md) | `opus`, effort medium | The main session. Writes the root index and each milestone's plan, deploys the other agents, settles their disagreements and keeps the session record. Decides nothing, edits no code, tests or scripts, and runs only the approved commands. |
+| [`planner`](.claude/agents/planner.md) | `opus`, effort medium | Writes one slice's kickoff: the files, the gaps between the plan and the code on disk, the checks and the mutations. Writes no code. |
+| [`coder`](.claude/agents/coder.md) | `sonnet`, effort medium | Carries out one slice against its kickoff, writing the code and its tests together, and runs the named mutations before it commits. |
 | [`reviewer`](.claude/agents/reviewer.md) | `sonnet`, effort medium | Audits one slice's commit against its kickoff, or a milestone's whole diff against its plan, and against the invariants. Gets the work, not the coder's reasoning. |
-| [`research-reviewer`](.claude/agents/research-reviewer.md) | `opus` | Surveys outside sources when a decision needs evidence from beyond the repository. Returns cited findings, never a recommendation to act. |
+| [`research-reviewer`](.claude/agents/research-reviewer.md) | `opus`, effort medium | Surveys outside sources when a decision needs evidence from beyond the repository. Returns cited findings, never a recommendation to act. |
 | [`impact-analyst`](.claude/agents/impact-analyst.md) | `sonnet`, effort medium | Measures what an idea would touch before any plan is written: files, invariants, protected files, tests and size. Never recommends going ahead. |
 
 A milestone's final review runs on `opus` by an override in its brief.
@@ -365,7 +365,8 @@ writes, so run `git status` in your project and commit or revert what it shows.
 ### What each file becomes
 
 * **Seed:** `CLAUDE.md`, `pytest.ini`, and under `.ai-context/` the files `project.json`,
-  `SESSION.md`, `principles.md`, `open-work.md`, `ideas/log.md` and `tools/APPROVED.md`.
+  `SESSION.md`, `principles/rules.md`, `principles/log.md`, `open-work.md`, `ideas/log.md` and
+  `tools/APPROVED.md`.
   Install copies a seed only where your project has none, and update never writes one.
 * **Merged:** [`.claude/settings.json`](.claude/settings.json) and `.gitignore`, merged into your
   own as described under Install.
@@ -447,6 +448,24 @@ that the seed shows, and filling them in is yours.
    character, joined by single spaces.
 5. `/start-up` then runs the suite. Commit what the write changed.
 
+### Optional: settings that make a session smaller
+
+Nothing here is switched on for you. Whether to follow any of it is your project's choice.
+
+* **Keep `CLAUDE.md` to what the rules cite.** Every session loads it, and so does every agent a
+  session deploys. The rules cite its project parameters, its invariants and its list of protected
+  files. Put anything longer, such as a code map, in a document of its own, and name that document
+  in the parameters.
+* **Account connectors.** Connectors on your Claude account, such as Gmail or Google Drive, put
+  their instructions into every session, used or not. `"disableClaudeAiConnectors": true` in
+  `.claude/settings.json` keeps them out of this project. A `true` in any settings file cannot be
+  undone by a `false` in another.
+* **Bundled skills.** `"disableBundledSkills": true` in `.claude/settings.json` removes the skills
+  that ship with Claude Code. The commands in `.claude/commands/` stay.
+* **Skills synced from your account.** `"syncClaudeAiSkills": false` is not read from
+  `.claude/settings.json`. Set it in your user settings, or in `settings.local.json` in `.claude/`
+  for this project alone.
+
 ### Update
 
 ```
@@ -471,6 +490,46 @@ template's group then replaces it, at the end of that event's list. A file the t
 longer manages, and any other settings entry install added that the template no longer
 carries, are listed and left in place. It refuses a project whose recorded version is newer
 than the template's.
+
+### Moving your principles into two files
+
+A project installed before the template split this file keeps its principles and decision log in
+one file, `principles.md` in `.ai-context/`. The template now keeps them in two,
+`.ai-context/principles/rules.md` and `.ai-context/principles/log.md`. Update writes neither and
+leaves your `principles.md` as it is. Until you move, the agents read that file and the suite checks
+citations of the two new files against it. Move in one commit, when you choose:
+
+1. Copy both files from the template checkout into `.ai-context/principles/` in your project, in
+   the same step. The suite reads `principles.md` only while that folder does not exist, so with
+   one file alone it fails.
+2. Move each principle from the section "The principles" of `principles.md` to the section of the
+   same name in `rules.md`, in place of its "None yet.". Keep each as a heading `### <n>. <title>`
+   with its number, and put the line `Status: active` directly under the heading.
+3. Move each decision from the section "Decision log" of `principles.md` to the table of the same
+   name in `log.md`, one row each:
+   `| R<n> | <date> | <decision> | <why> | <decided by> | <status> | <applies to> |`.
+   Write the ID plainly at the start of the row, with no strikethrough or bold, or the suite cannot
+   find it. Status is `active`, or `superseded by R<m>` for a decision already marked as replaced,
+   naming the decision that replaced it; remove any strikethrough from that row. Applies to is
+   `all` unless the decision names the roles it binds.
+4. Move each row of "Principle changes" to the table of the same name in `log.md`, as it is.
+5. Replace everything in `principles.md` with this pointer, and keep the file, because your own
+   files may cite it:
+
+   ```
+   # Operating principles
+
+   Moved. The principles are in `.ai-context/principles/rules.md`, and the decision log and the
+   record of principle changes are in `.ai-context/principles/log.md`.
+   ```
+
+6. Where one of your own files cites a section of `principles.md`, point it at `rules.md` (for
+   "The principles") or `log.md` (for "Decision log" and "Principle changes") in
+   `.ai-context/principles/`.
+7. Run the suite, then commit.
+
+What each status and column means is in `.ai-context/development-principles.md`, "Principle and
+decision key".
 
 ### Removing it
 

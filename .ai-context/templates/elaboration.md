@@ -65,14 +65,14 @@ If the elaboration needs more than this, stop reading and say what is missing.
 | session record, open step, checkpoint | `.ai-context/session-record.md`, "The session record" |
 | architecture-strategist, planner, coder, reviewer, impact-analyst, research-reviewer | README, "The roster" |
 | an idea's class or status | `.ai-context/ideas/rules.md`, "Class key" and "Status key" |
-| a principle, a development principle | `.ai-context/principles.md`, "The principles"; `.ai-context/development-principles.md`, "The principles" |
+| a principle, a development principle | `.ai-context/principles/rules.md`, "The principles"; `.ai-context/development-principles.md`, "The principles" |
 | an invariant of the project | `CLAUDE.md`, the heading that starts with the `invariants_heading` value in `.ai-context/project.json` |
 
 | An id like | Is a decision recorded in |
 |:--|:--|
 | D1 | the milestone's `plan.md`, in its section `.ai-context/templates/plan.md`, "Decided in this plan" names |
 | C1 | the topic's root `index.md`, in its section `.ai-context/templates/index.md`, "Cross-milestone decisions" names |
-| R and a number | `.ai-context/principles.md`, "Decision log" |
+| R and a number | `.ai-context/principles/log.md`, "Decision log" |
 | a three-digit idea number | `.ai-context/ideas/log.md`, the entry with that number |
 
 ## The answer, in this order

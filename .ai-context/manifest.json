@@ -2,11 +2,11 @@
   "files": {
     ".ai-context/README.md": {
       "protected": false,
-      "sha256": "09bf2dd21d80bf6ca4dfc88a3cd45239be31cd15bb3f311308165d9377202b3a"
+      "sha256": "4fa023e43f858dfe8f7d9c214045dc1f1181a05ea8e8322946cd0f6ef69994a2"
     },
     ".ai-context/development-principles.md": {
       "protected": false,
-      "sha256": "07cfe50004d8cc017233c29e7c8457cb20deeb59c43a03cf3ac5b81d42159f89"
+      "sha256": "620e7db38c997666bca2f6be42f8d83dea638b1b14f1057bdf8659533c0d4c2f"
     },
     ".ai-context/ideas/rules.md": {
       "protected": false,
@@ -14,7 +14,7 @@
     },
     ".ai-context/loop.md": {
       "protected": false,
-      "sha256": "996f129dd8c489f6f46fb60264e62e5e18ebd3c0168b4fd88e35972178b73827"
+      "sha256": "8f28b8e47bd8be1bda03fcccb719fcdd8e8d05fd298bae9460b949f8338fb0bd"
     },
     ".ai-context/plans.md": {
       "protected": false,
@@ -22,7 +22,7 @@
     },
     ".ai-context/routing.md": {
       "protected": false,
-      "sha256": "dfb3ab62729173fc3d379d36c4d9555d3ef86ec0c6a1285631d139a17e846edd"
+      "sha256": "8fe0a7428f9b074e5956641548a0814312413653fb7b67c4ecf21f904d1d2073"
     },
     ".ai-context/session-record.md": {
       "protected": false,
@@ -30,7 +30,7 @@
     },
     ".ai-context/templates/elaboration.md": {
       "protected": false,
-      "sha256": "0df4da1d5355e88b2d139a62f995313689ace1fd4fa7b055c4322939fcdb02ab"
+      "sha256": "ea8f0470690436d2ef0f5951567f61919ef7e8ab97161627b28b578f72311958"
     },
     ".ai-context/templates/index.md": {
       "protected": false,
@@ -146,7 +146,7 @@
     },
     "docs/contraccord.html": {
       "protected": false,
-      "sha256": "98b1cf76442c20f0e0e7b1e91a06c631e3203348776eaf75e7b37242a84a6b13"
+      "sha256": "aa4ecb30ee52577f5966a10f490810ab1a34c57ed68902c4285c1bb085a6e814"
     },
     "tests/test_approved_tools.py": {
       "protected": true,

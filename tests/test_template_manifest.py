@@ -26,12 +26,11 @@ _spec = importlib.util.spec_from_file_location("template_manifest_test_subject",
 T = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(T)
 
-# The plan's ten seeds, written out so a change to the script's list is seen against them.
+# The plan's nine seeds, written out so a change to the script's list is seen against them.
 PLAN_SEEDS = {
     "CLAUDE.md",
     ".ai-context/project.json",
     ".ai-context/SESSION.md",
-    ".ai-context/principles.md",
     ".ai-context/principles/rules.md",
     ".ai-context/principles/log.md",
     ".ai-context/open-work.md",

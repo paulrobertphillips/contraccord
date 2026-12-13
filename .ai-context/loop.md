@@ -15,7 +15,7 @@
 2. **architecture-strategist strategises** — proposes an approach, names the tradeoffs,
    disagrees where it disagrees. Output is a recommendation, not a change.
    Routine choices inside an approved direction are decided under
-   `.ai-context/development-principles.md` and `.ai-context/principles.md`, and logged in `.ai-context/principles.md`, "Decision log"; only what loop step 9's trigger 4 names goes to
+   `.ai-context/development-principles.md` and `.ai-context/principles/rules.md`, and logged in `.ai-context/principles/log.md`, "Decision log"; only what loop step 9's trigger 4 names goes to
    the owner, and inside a milestone every escalation trigger there.
    A planner resolves routine questions the same way instead of
    listing every one.

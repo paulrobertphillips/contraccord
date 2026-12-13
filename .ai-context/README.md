@@ -19,10 +19,12 @@ only, and each agent definition names the files its role reads. The `research-re
 |:--|:--|
 | `.ai-context/README.md`, "The contract's files", "What that means on the development side", "The roster", "The protected surface", "Four standing constraints on proving a protection" and "Where this is deliberately thin" | the architecture-strategist, `planner`, `coder`, `reviewer` and `impact-analyst` |
 | `.ai-context/loop.md`, "The loop" and "How much of a plan to read" | the architecture-strategist, `planner`, `coder` and `reviewer`, and the commands that cite it |
-| `.ai-context/plans.md`, "Plans in `tasks/`" | the architecture-strategist, `planner`, `coder` and `reviewer`, and the commands that cite it |
-| `.ai-context/routing.md`, "Routing and records" | the architecture-strategist, and the commands that cite it |
-| `.ai-context/session-record.md`, "The session record" | the architecture-strategist, and the commands that cite it |
-| `.ai-context/development-principles.md`, "The principles" and "When a decision goes to the owner" | the architecture-strategist, and any role a citation sends there |
+| `.ai-context/plans.md`, "Plans in `tasks/`" | `planner`, `coder` and `reviewer`; the architecture-strategist before the steps its definition names; and the commands that cite it |
+| `.ai-context/routing.md`, "Routing and records" | the architecture-strategist before the steps its definition names, and the commands that cite it |
+| `.ai-context/session-record.md`, "The session record" | the architecture-strategist before the steps its definition names, and the commands that cite it |
+| `.ai-context/development-principles.md`, "The principles", "Principle and decision key" and "When a decision goes to the owner" | the architecture-strategist, and any role a citation sends there |
+| `.ai-context/principles/rules.md`, "How they are used" and "The principles" | the architecture-strategist, `planner`, `coder` and `reviewer`; where it does not exist, the principles in the older `principles.md` in `.ai-context/` |
+| `.ai-context/principles/log.md`, "Decision log" and "Principle changes" | searched, never loaded whole, by the architecture-strategist, `planner`, `coder` and `reviewer`; in the older `principles.md` it is a section |
 
 ## What that means on the development side
 
@@ -63,9 +65,11 @@ weakened protection. Briefs must say so.
 review runs inherit its mistakes. `research-reviewer` on **Opus**. `coder` on
 **Sonnet**: it runs once or more per slice, so that is where the token volume is,
 and kickoffs and verbatim entries must be precise enough that a coder never
-improvises. `reviewer` and `impact-analyst` on **Sonnet**, at `effort: medium`
-in their frontmatter, with their instructions unchanged: the controls stay as
-they are, and the reviewer still re-runs the suite and the mutations itself.
+improvises. `reviewer` and `impact-analyst` on **Sonnet**, with their
+instructions unchanged: the controls stay as they are, and the reviewer still
+re-runs the suite and the mutations itself. **All six definitions set
+`effort: medium`** in their frontmatter. Whether it applies to the main session,
+which the `agent` setting starts rather than a deployment, is not measured.
 **A milestone-close review runs on Opus**: its brief passes `model: opus` on the
 deployment, so a stronger model checks the sum of each milestone's work. Slice
 reviews run on the definition's model.

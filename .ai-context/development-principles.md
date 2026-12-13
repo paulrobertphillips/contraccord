@@ -12,7 +12,7 @@ project's own principles and decision log, then the pointer to the escalation tr
 **Expected outcome.** A role settles a routine question from here, or knows that it goes to the
 owner.
 
-A change to one of these is recorded in `.ai-context/principles.md`, "Principle changes".
+A change to one of these is recorded in `.ai-context/principles/log.md`, "Principle changes".
 
 ---
 
@@ -137,5 +137,5 @@ this:
 ## When a decision goes to the owner
 
 What goes to the owner is stated once: `.ai-context/loop.md`, loop step 9, "Escalation triggers".
-Everything else is decided under these principles and `.ai-context/principles.md`, "The principles",
-and logged in `.ai-context/principles.md`, "Decision log".
+Everything else is decided under these principles and `.ai-context/principles/rules.md`, "The
+principles", and logged in `.ai-context/principles/log.md`, "Decision log".

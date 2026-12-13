@@ -173,7 +173,6 @@ SEEDS = (
     "CLAUDE.md",
     ".ai-context/project.json",
     ".ai-context/SESSION.md",
-    ".ai-context/principles.md",
     ".ai-context/principles/rules.md",
     ".ai-context/principles/log.md",
     ".ai-context/open-work.md",
